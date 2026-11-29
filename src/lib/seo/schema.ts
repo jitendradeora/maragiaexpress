@@ -90,6 +90,13 @@ export function webPageSchema({
   }
 }
 
+export function structuredData(
+  schemaRaw: string | undefined,
+  fallback: Record<string, unknown> | Array<Record<string, unknown>>,
+) {
+  return parseYoastSchema(schemaRaw) ?? fallback
+}
+
 export function parseYoastSchema(raw?: string) {
   const value = raw?.trim()
   if (!value) return null

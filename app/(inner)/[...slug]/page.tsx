@@ -4,7 +4,7 @@ import { CmsDocumentPage } from "@/components/InnerPages"
 import JsonLd from "@/components/seo/JsonLd"
 import { routes } from "@/lib/routes"
 import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
-import { breadcrumbSchema, webPageSchema } from "@/lib/seo/schema"
+import { breadcrumbSchema, structuredData, webPageSchema } from "@/lib/seo/schema"
 import { getCatalog, getCmsPage, getContentIndex } from "@/lib/wp/content"
 import { resolveWordPressUrl } from "@/lib/wp/url-resolver"
 
@@ -105,14 +105,14 @@ export default async function Page({ params }: Props) {
   return (
     <>
       <JsonLd
-        data={[
+        data={structuredData(page.schemaRaw, [
           webPageSchema({
-            title: page.title,
-            description: page.description,
+            title: page.seoTitle || page.title,
+            description: page.seoDescription || page.description,
             path: page.path,
           }),
           breadcrumbSchema(crumbs),
-        ]}
+        ])}
       />
       <CmsDocumentPage page={page} />
     </>

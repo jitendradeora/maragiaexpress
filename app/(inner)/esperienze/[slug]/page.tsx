@@ -4,7 +4,7 @@ import { ExperiencePage } from "@/components/InnerPages"
 import JsonLd from "@/components/seo/JsonLd"
 import { routes } from "@/lib/routes"
 import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
-import { breadcrumbSchema, serviceSchema } from "@/lib/seo/schema"
+import { breadcrumbSchema, serviceSchema, structuredData } from "@/lib/seo/schema"
 import { getCatalog } from "@/lib/wp/content"
 
 type PageProps = { params: Promise<{ slug: string }> }
@@ -53,7 +53,7 @@ export default async function Page({ params }: PageProps) {
   return (
     <>
       <JsonLd
-        data={[
+        data={structuredData(experience.schemaRaw, [
           serviceSchema({
             name: experience.name,
             description: experience.intro,
@@ -65,7 +65,7 @@ export default async function Page({ params }: PageProps) {
             { name: "Esperienze", path: routes.experiences },
             { name: experience.name, path: routes.experience(experience.slug) },
           ]),
-        ]}
+        ])}
       />
       <ExperiencePage experience={experience} relatedDestinations={relatedDestinations} />
     </>

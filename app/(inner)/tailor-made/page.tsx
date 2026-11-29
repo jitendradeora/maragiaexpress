@@ -4,7 +4,7 @@ import { TailorMadePage } from "@/components/InnerPages"
 import JsonLd from "@/components/seo/JsonLd"
 import { getStaticPage } from "@/data/pages"
 import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
-import { breadcrumbSchema, webPageSchema } from "@/lib/seo/schema"
+import { breadcrumbSchema, structuredData, webPageSchema } from "@/lib/seo/schema"
 import { getCatalog, getCmsPage } from "@/lib/wp/content"
 import { noteAfterSteps, stepsFromHtml } from "@/lib/wp/html"
 
@@ -34,17 +34,17 @@ export default async function Page() {
   return (
     <>
       <JsonLd
-        data={[
+        data={structuredData(page.schemaRaw, [
           webPageSchema({
-            title: page.title,
-            description: page.description,
+            title: page.seoTitle || page.title,
+            description: page.seoDescription || page.description,
             path: "/tailor-made",
           }),
           breadcrumbSchema([
             { name: "Home", path: "/" },
             { name: "Su misura", path: "/tailor-made" },
           ]),
-        ]}
+        ])}
       />
       <TailorMadePage
         title={page.title}

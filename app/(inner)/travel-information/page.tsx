@@ -4,7 +4,7 @@ import { PolicyPage } from "@/components/InnerPages"
 import JsonLd from "@/components/seo/JsonLd"
 import { getStaticPage } from "@/data/pages"
 import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
-import { breadcrumbSchema, webPageSchema } from "@/lib/seo/schema"
+import { breadcrumbSchema, structuredData, webPageSchema } from "@/lib/seo/schema"
 import { getCatalog, getCmsPage } from "@/lib/wp/content"
 
 const path = "/travel-information"
@@ -35,13 +35,17 @@ export default async function Page() {
   return (
     <>
       <JsonLd
-        data={[
-          webPageSchema({ title: page.title, description: page.description, path }),
+        data={structuredData(page.schemaRaw, [
+          webPageSchema({
+            title: page.seoTitle || page.title,
+            description: page.seoDescription || page.description,
+            path,
+          }),
           breadcrumbSchema([
             { name: "Home", path: "/" },
             { name: page.title, path },
           ]),
-        ]}
+        ])}
       />
       <PolicyPage page={page} site={catalog.site} />
     </>

@@ -4,7 +4,8 @@ import { FormEvent, useState } from "react"
 import { FooterLinks, SiteNav, useHeaderDismiss } from "./navigation/SiteNav"
 import BackToTop from "./BackToTop"
 import BrandMark from "./BrandMark"
-import { enquiryMailto } from "./EnquiryReady"
+import { TurnstileField } from "./TurnstileField"
+import { withBasePath } from "@/lib/base-path"
 import ProfileLinks from "./ProfileLinks"
 import AppLink from "./AppLink"
 import SiteImage from "./SiteImage"
@@ -221,6 +222,23 @@ function Destinations({
 }) {
   if (!section.visible) return null
   const frames = ["destination-large", "destination-tall", ""]
+  const cardText: Record<string, { name: string; eyebrow: string; intro: string }> = {
+    rajasthan: {
+      name: "Rajasthan",
+      eyebrow: "Palazzi · deserto · patrimonio vivo",
+      intro: "Dai laghi di Udaipur ai vicoli blu di Jodhpur, fino ai paesaggi del deserto.",
+    },
+    ladakh: {
+      name: "Ladakh",
+      eyebrow: "Alto Himalaya",
+      intro: "Strade di montagna, monasteri buddhisti e i vasti paesaggi del nord dell’India.",
+    },
+    "wildlife-india": {
+      name: "India selvaggia",
+      eyebrow: "Foreste · safari",
+      intro: "Viaggi costruiti attorno alle straordinarie riserve naturali dell’India.",
+    },
+  }
   return (
     <section className="destinations section" id="destinations">
       <div className="heading-row">
@@ -230,7 +248,12 @@ function Destinations({
         )}
       </div>
       <div className="destination-grid">
-        {destinations.map((destination, index) => (
+        {destinations.map((destination, index) => {
+          const card = cardText[destination.slug]
+          const name = card?.name || destination.name
+          const eyebrow = card?.eyebrow || destination.eyebrow
+          const intro = card?.intro || destination.intro
+          return (
           <AppLink
             className={`destination-card ${frames[index] ?? ""}`}
             href={routes.destination(destination.slug)}
@@ -238,18 +261,19 @@ function Destinations({
           >
             <img
               src={destination.image}
-              alt={destination.imageAlt || destination.name}
+              alt={destination.imageAlt || name}
               loading="lazy"
             />
             <span className="image-shade" />
             <span className="destination-content">
-              <small>{destination.eyebrow}</small>
-              <strong>{destination.name}</strong>
-              <span>{destination.intro}</span>
+              <small>{eyebrow}</small>
+              <strong>{name}</strong>
+              <span>{intro}</span>
               <b aria-hidden="true">↗</b>
             </span>
           </AppLink>
-        ))}
+          )
+        })}
       </div>
     </section>
   )
@@ -493,17 +517,51 @@ function Faq({
 
 function Newsletter({ section, email: contactEmail }: { section: HomeNewsletter; email: string }) {
   const [email, setEmail] = useState<string | null>(null)
+  const [error, setError] = useState("")
+  const [pending, setPending] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState("")
+  const [turnstileReset, setTurnstileReset] = useState(0)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    setEmail(String(data.get("email") || ""))
+    const address = String(data.get("email") || "").trim()
+    if (!turnstileToken) {
+      setError("Conferma il controllo di sicurezza prima di inviare.")
+      return
+    }
+    setPending(true)
+    setError("")
+    try {
+      const response = await fetch(withBasePath("/api/contact"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          source: "contact",
+          page: "/",
+          name: "Lettore newsletter",
+          email: address,
+          message: `Vorrei iscrivermi alla newsletter di Maragià Express. Indirizzo: ${address}`,
+          website: String(data.get("website") || ""),
+          turnstileToken,
+        }),
+      })
+      const payload = (await response.json()) as { saved?: boolean; error?: string }
+      if (!response.ok || !payload.saved) {
+        setError(payload.error || "Non riusciamo a inviare l’iscrizione. Riprova tra poco.")
+        setTurnstileToken("")
+        setTurnstileReset((value) => value + 1)
+        return
+      }
+      setEmail(address)
+    } catch {
+      setError("Non riusciamo a inviare l’iscrizione. Riprova tra poco.")
+      setTurnstileToken("")
+      setTurnstileReset((value) => value + 1)
+    } finally {
+      setPending(false)
+    }
   }
-
-  const subject = "Iscrizione alla newsletter"
-  const body = email
-    ? `Vorrei iscrivermi alla newsletter di Maragià Express.\n\nEmail: ${email}`
-    : ""
 
   if (!section.visible) return null
 
@@ -522,13 +580,10 @@ function Newsletter({ section, email: contactEmail }: { section: HomeNewsletter;
       {email ? (
         <div className="newsletter-ready" role="status">
           <p>
-            L’iscrizione di <strong>{email}</strong> non è ancora partita. Apri
-            la posta e invia il messaggio a {contactEmail}.
+            L’iscrizione di <strong>{email}</strong> è stata inviata. Il team
+            risponde da {contactEmail}.
           </p>
           <div className="newsletter-actions">
-            <AppLink className="button button-gold" href={enquiryMailto(subject, body, contactEmail)}>
-              Apri l’app di posta
-            </AppLink>
             <button type="button" onClick={() => setEmail(null)}>
               Cambia email
             </button>
@@ -536,6 +591,12 @@ function Newsletter({ section, email: contactEmail }: { section: HomeNewsletter;
         </div>
       ) : (
         <form className="newsletter-form" onSubmit={handleSubmit}>
+          <div className="hp-field" aria-hidden="true">
+            <label>
+              Sito web
+              <input name="website" tabIndex={-1} autoComplete="off" />
+            </label>
+          </div>
           <label>
             Indirizzo email
             <input
@@ -546,12 +607,14 @@ function Newsletter({ section, email: contactEmail }: { section: HomeNewsletter;
               placeholder="nome@esempio.it"
             />
           </label>
-          <button className="button button-gold" type="submit">
-            Iscriviti
+          <TurnstileField resetKey={turnstileReset} onToken={setTurnstileToken} />
+          {error && <p role="alert">{error}</p>}
+          <button className="button button-gold" type="submit" disabled={pending}>
+            {pending ? "Invio in corso" : "Iscriviti"}
           </button>
           <p>
-            Nessun dato viene salvato su questo sito. L’iscrizione parte solo
-            quando invii l’email.
+            Nessun dato viene salvato su questo sito. L’iscrizione viene inviata
+            al team.
           </p>
         </form>
       )}

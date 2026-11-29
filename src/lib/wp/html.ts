@@ -15,6 +15,15 @@ const allowedTags = new Set([
   "blockquote",
 ])
 
+export function cmsMediaUrl(value?: string | null) {
+  return (value ?? "")
+    .trim()
+    .replace(
+      /^https?:\/\/(?:www\.)?maragiaexpress\.com(?=\/wp-content\/uploads\/)/i,
+      "https://cms.maragiaexpress.com",
+    )
+}
+
 export function decodeEntities(value: string) {
   return value
     .replace(/&#(\d+);/g, (_, code: string) =>
@@ -110,7 +119,7 @@ export function imagesFromHtml(html: string) {
     const tag = match[0]
     const src = tag.match(/\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)')/i)
     const alt = tag.match(/\salt\s*=\s*(?:"([^"]*)"|'([^']*)')/i)
-    const url = decodeEntities(src?.[1] || src?.[2] || "").trim()
+    const url = cmsMediaUrl(decodeEntities(src?.[1] || src?.[2] || ""))
     if (!url.startsWith("/") && !url.startsWith("http://") && !url.startsWith("https://")) return []
     return [{ src: url, alt: decodeEntities(alt?.[1] || alt?.[2] || "").trim() }]
   })

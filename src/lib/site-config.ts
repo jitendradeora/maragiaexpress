@@ -1,6 +1,13 @@
+function publicSiteUrl() {
+  const configured = (process.env.NEXT_PUBLIC_SITE_URL || "https://maragiaexpress.com").replace(/\/$/, "")
+  const base = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/$/, "")
+  if (!base || configured.endsWith(base)) return configured
+  return `${configured}${base}`
+}
+
 export const siteConfig = {
   name: "Maragià Express",
-  url: process.env.NEXT_PUBLIC_SITE_URL || "https://maragiaexpress.com",
+  url: publicSiteUrl(),
   description:
     "Agenzia di viaggi con sede in India che crea viaggi su misura tra cultura, patrimonio storico e avventura.",
   seoDescription:

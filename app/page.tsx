@@ -3,27 +3,57 @@ import HomePage from "@/components/HomePage"
 import JsonLd from "@/components/seo/JsonLd"
 import { siteImages } from "@/data/site-images"
 import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
-import { faqPageSchema, webPageSchema } from "@/lib/seo/schema"
+import { faqPageSchema, structuredData, webPageSchema } from "@/lib/seo/schema"
 import { siteConfig } from "@/lib/site-config"
-import type { FaqItem } from "@/lib/content"
+import type { FaqItem, HomeSeo, YoastMeta } from "@/lib/content"
+import type { IndexedPage } from "@/lib/wp/content"
 import { getCatalog, getHomepage, getPublishedPages } from "@/lib/wp/content"
 
-export const revalidate = 60
+export const dynamic = "force-dynamic"
+
+function firstText(primary: string, fallback = "") {
+  return primary.trim() || fallback.trim()
+}
+
+function homepageSeo(home: HomeSeo, page?: IndexedPage): YoastMeta {
+  const ogImage = firstText(home.ogImage, page?.ogImage)
+  const twitterImage = firstText(home.twitterImage, page?.twitterImage)
+  return {
+    seoTitle: firstText(home.seoTitle, page?.seoTitle),
+    seoDescription: firstText(home.seoDescription, page?.seoDescription),
+    focusKeyword: firstText(home.focusKeyword, page?.focusKeyword),
+    keywords: page?.keywords ?? "",
+    canonical: page?.canonical ?? "",
+    noIndex: page?.noIndex ?? false,
+    noFollow: page?.noFollow ?? false,
+    ogTitle: firstText(home.ogTitle, page?.ogTitle),
+    ogDescription: firstText(home.ogDescription, page?.ogDescription),
+    ogImage,
+    ogImageAlt: home.ogImage.trim() ? home.ogImageAlt : (page?.ogImageAlt ?? ""),
+    twitterTitle: firstText(home.twitterTitle, page?.twitterTitle),
+    twitterDescription: firstText(home.twitterDescription, page?.twitterDescription),
+    twitterImage,
+    twitterCard: page?.twitterCard ?? "",
+    schemaRaw: page?.schemaRaw ?? "",
+    modifiedAt: page?.modifiedAt ?? "",
+  }
+}
 
 export async function generateMetadata(): Promise<Metadata> {
-  const pages = await getPublishedPages()
-  const home = pages.find((page) => page.isFrontPage) ?? pages.find((page) => page.path === "/")
-  const title = `${siteConfig.name} | Viaggi su misura in India`
+  const [home, pages] = await Promise.all([getHomepage(), getPublishedPages()])
+  const pageSeo = pages.find((page) => page.isFrontPage) ?? pages.find((page) => page.path === "/")
+  const seo = homepageSeo(home.seo, pageSeo)
+  const title = seo.seoTitle || siteConfig.name
+  const description = seo.seoDescription || siteConfig.seoDescription
   const metadata = createPageMetadata({
     title,
-    description: siteConfig.seoDescription,
+    description,
     path: "/",
-    image: siteImages.hero,
+    image: seo.ogImage || siteImages.hero,
+    imageAlt: seo.ogImageAlt || undefined,
   })
   metadata.title = { absolute: title }
-  if (metadata.openGraph) metadata.openGraph.title = title
-  if (metadata.twitter) metadata.twitter.title = title
-  return applyYoastSeo(metadata, home)
+  return applyYoastSeo(metadata, seo)
 }
 
 function bySlug<T extends { slug: string }>(items: T[], slugs: string[], fallback: T[]) {
@@ -36,7 +66,9 @@ function bySlug<T extends { slug: string }>(items: T[], slugs: string[], fallbac
 }
 
 export default async function Page() {
-  const [catalog, home] = await Promise.all([getCatalog(), getHomepage()])
+  const [catalog, home, pages] = await Promise.all([getCatalog(), getHomepage(), getPublishedPages()])
+  const pageSeo = pages.find((page) => page.isFrontPage) ?? pages.find((page) => page.path === "/")
+  const homeSeo = homepageSeo(home.seo, pageSeo)
   const allFaqs = catalog.faqGroups.flatMap((group) => group.items)
   const faqs: FaqItem[] = bySlug(allFaqs, home.faq.slugs, allFaqs.slice(0, 4))
   const destinations = bySlug(
@@ -50,17 +82,19 @@ export default async function Page() {
     home.experiences.slugs,
     catalog.experiences.slice(0, 4),
   )
+  const title = homeSeo?.seoTitle || siteConfig.name
+  const description = homeSeo?.seoDescription || siteConfig.seoDescription
   return (
     <>
       <JsonLd
-        data={[
+        data={structuredData(homeSeo?.schemaRaw, [
           webPageSchema({
-            title: `${siteConfig.name} | Viaggi su misura in India`,
-            description: siteConfig.seoDescription,
+            title,
+            description,
             path: "/",
           }),
           faqPageSchema(faqs),
-        ]}
+        ])}
       />
       <HomePage
         links={catalog.menus.primary}
