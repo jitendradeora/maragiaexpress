@@ -52,6 +52,10 @@ export type YoastMeta = {
   ogDescription: string
   ogImage: string
   ogImageAlt: string
+  twitterTitle: string
+  twitterDescription: string
+  twitterImage: string
+  twitterCard: string
   schemaRaw: string
   modifiedAt: string
 }
@@ -136,6 +140,14 @@ export type ContentSection = {
   html: string
 }
 
+export type ContactOffice = {
+  country: string
+  address: string
+  email: string
+  image: string
+  imageAlt: string
+}
+
 export type CmsPage = {
   slug: string
   path: string
@@ -150,6 +162,7 @@ export type CmsPage = {
   contentImageAlt: string
   ancestors: { title: string; path: string }[]
   cta: { label: string; href: string } | null
+  offices: ContactOffice[]
 } & YoastMeta
 
 export type HomeHeroLink = {
@@ -266,6 +279,20 @@ export type HomeNewsletter = {
   copy: string
 }
 
+export type HomeSeo = Pick<
+  YoastMeta,
+  | "seoTitle"
+  | "seoDescription"
+  | "focusKeyword"
+  | "ogTitle"
+  | "ogDescription"
+  | "ogImage"
+  | "ogImageAlt"
+  | "twitterTitle"
+  | "twitterDescription"
+  | "twitterImage"
+>
+
 export type HomePageContent = {
   hero: HomeHero
   introduction: HomeIntroduction
@@ -278,4 +305,5 @@ export type HomePageContent = {
   journal: HomeJournalSection
   faq: HomeFaqSection
   newsletter: HomeNewsletter
+  seo: HomeSeo
 }

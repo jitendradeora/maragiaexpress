@@ -73,12 +73,18 @@ function reportUnmapped(value: string) {
 }
 
 function internalHosts() {
-  const hosts = new Set(["maragiaexpress.com", "www.maragiaexpress.com", "localhost", "127.0.0.1"])
-  for (const name of ["NEXT_PUBLIC_SITE_URL", "WP_GRAPHQL_URL"]) {
-    const raw = process.env[name]?.trim()
-    if (!raw) continue
+  const hosts = new Set([
+    "maragiaexpress.com",
+    "www.maragiaexpress.com",
+    "cms.maragiaexpress.com",
+    "localhost",
+    "127.0.0.1",
+  ])
+  for (const raw of [process.env.NEXT_PUBLIC_SITE_URL, process.env.WP_GRAPHQL_URL]) {
+    const value = raw?.trim()
+    if (!value) continue
     try {
-      hosts.add(new URL(raw).hostname.toLowerCase())
+      hosts.add(new URL(value).hostname.toLowerCase())
     } catch {
       continue
     }

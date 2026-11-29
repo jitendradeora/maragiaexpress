@@ -4,7 +4,7 @@ import { TourPage } from "@/components/InnerPages"
 import JsonLd from "@/components/seo/JsonLd"
 import { routes } from "@/lib/routes"
 import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
-import { breadcrumbSchema, touristTripSchema } from "@/lib/seo/schema"
+import { breadcrumbSchema, structuredData, touristTripSchema } from "@/lib/seo/schema"
 import { getCatalog } from "@/lib/wp/content"
 
 type PageProps = { params: Promise<{ slug: string }> }
@@ -54,7 +54,7 @@ export default async function Page({ params }: PageProps) {
   return (
     <>
       <JsonLd
-        data={[
+        data={structuredData(tour.schemaRaw, [
           touristTripSchema({
             name: tour.title,
             description: tour.summary,
@@ -67,7 +67,7 @@ export default async function Page({ params }: PageProps) {
             { name: "Tour", path: routes.tours },
             { name: tour.title, path: routes.tour(tour.slug) },
           ]),
-        ]}
+        ])}
       />
       <TourPage
         tour={tour}

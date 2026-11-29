@@ -1,22 +1,37 @@
 import type { NextConfig } from "next"
 
-const basePath = "/maragiaexpress"
+// "/" means the production site is served at the domain root. An unset
+// value keeps the local /maragiaexpress prefix. Empty strings are dropped
+// by Windows when npm starts, so the root build passes "/" instead.
+const configuredBasePath = process.env.NEXT_PUBLIC_BASE_PATH
+const basePath =
+  configuredBasePath === undefined || configuredBasePath === ""
+    ? "/maragiaexpress"
+    : configuredBasePath === "/"
+      ? ""
+      : configuredBasePath
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  basePath,
+  ...(basePath ? { basePath } : {}),
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
   },
   poweredByHeader: false,
   compress: true,
+  cacheMaxMemorySize: 0,
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
-      { protocol: "https", hostname: "images.unsplash.com" },
-      { protocol: "https", hostname: "maragiaexpress.com" },
-      { protocol: "https", hostname: "www.maragiaexpress.com" },
-      { protocol: "http", hostname: "localhost" },
+      { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },
+      { protocol: "https", hostname: "maragiaexpress.com", pathname: "/**" },
+      { protocol: "https", hostname: "www.maragiaexpress.com", pathname: "/**" },
+      {
+        protocol: "https",
+        hostname: "cms.maragiaexpress.com",
+        pathname: "/wp-content/uploads/**",
+      },
+      { protocol: "http", hostname: "localhost", pathname: "/**" },
     ],
   },
   async headers() {

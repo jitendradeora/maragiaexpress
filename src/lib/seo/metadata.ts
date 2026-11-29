@@ -13,9 +13,21 @@ export type PageSeoInput = {
   keywords?: string[]
 }
 
+function siteOrigin(url: string) {
+  const base = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/$/, "")
+  const root = url.replace(/\/$/, "")
+  if (base && root.endsWith(base)) return root.slice(0, -base.length) || root
+  return root
+}
+
 export function absoluteUrl(path = "/") {
   const normalized = path.startsWith("/") ? path : `/${path}`
-  return new URL(normalized, siteConfig.url).toString()
+  const base = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/$/, "")
+  const prefixed =
+    !base || normalized === base || normalized.startsWith(`${base}/`)
+      ? normalized
+      : `${base}${normalized}`
+  return new URL(prefixed, `${siteOrigin(siteConfig.url)}/`).toString()
 }
 
 export function createPageMetadata({
@@ -76,13 +88,11 @@ export type YoastMetadata = {
   ogDescription?: string
   ogImage?: string
   ogImageAlt?: string
+  twitterTitle?: string
+  twitterDescription?: string
+  twitterImage?: string
+  twitterCard?: string
   schemaRaw?: string
-}
-
-function robotFlag(robots: Metadata["robots"], key: "index" | "follow") {
-  if (!robots || typeof robots === "string") return true
-  const value = robots[key]
-  return value !== false
 }
 
 export function applyYoastSeo(metadata: Metadata, seo?: YoastMetadata | null) {
@@ -103,7 +113,21 @@ export function applyYoastSeo(metadata: Metadata, seo?: YoastMetadata | null) {
     if (metadata.openGraph) {
       metadata.openGraph.images = [{ url: seo.ogImage, alt: seo.ogImageAlt || socialTitle || "" }]
     }
-    if (metadata.twitter) metadata.twitter.images = [seo.ogImage]
+    if (metadata.twitter && !seo.twitterImage) metadata.twitter.images = [seo.ogImage]
+  }
+  const twitterTitle = seo.twitterTitle?.trim()
+  const twitterDescription = seo.twitterDescription?.trim()
+  if (metadata.twitter && typeof metadata.twitter !== "string") {
+    metadata.twitter = {
+      ...metadata.twitter,
+      title: twitterTitle || metadata.twitter.title,
+      description: twitterDescription || metadata.twitter.description,
+      images: seo.twitterImage ? [seo.twitterImage] : metadata.twitter.images,
+      card:
+        seo.twitterCard === "summary" || seo.twitterCard === "summary_large_image"
+          ? seo.twitterCard
+          : "summary_large_image",
+    }
   }
   if (seo.canonical) {
     metadata.alternates = { ...metadata.alternates, canonical: seo.canonical }
@@ -115,9 +139,12 @@ export function applyYoastSeo(metadata: Metadata, seo?: YoastMetadata | null) {
     .filter(Boolean)
   if (keywords.length > 0) metadata.keywords = [...new Set(keywords)]
   if (seo.noIndex || seo.noFollow) {
+    const index = !seo.noIndex
+    const follow = !seo.noFollow
     metadata.robots = {
-      index: robotFlag(metadata.robots, "index") && !seo.noIndex,
-      follow: robotFlag(metadata.robots, "follow") && !seo.noFollow,
+      index,
+      follow,
+      googleBot: { index, follow },
     }
   }
   return metadata
@@ -128,9 +155,9 @@ export function applySeoTitle(metadata: Metadata, seoTitle?: string) {
 }
 
 export const rootMetadata: Metadata = {
-  metadataBase: new URL(siteConfig.url),
+  metadataBase: new URL(`${siteOrigin(siteConfig.url)}/`),
   title: {
-    default: `${siteConfig.name} | Viaggi su misura in India`,
+    default: siteConfig.name,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.seoDescription,
@@ -154,7 +181,7 @@ export const rootMetadata: Metadata = {
   openGraph: {
     type: "website",
     url: siteConfig.url,
-    title: `${siteConfig.name} | Viaggi su misura in India`,
+    title: siteConfig.name,
     description: siteConfig.seoDescription,
     siteName: siteConfig.name,
     locale: "it_IT",
@@ -169,7 +196,7 @@ export const rootMetadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: `${siteConfig.name} | Viaggi su misura in India`,
+    title: siteConfig.name,
     description: siteConfig.seoDescription,
     images: [siteImages.og],
   },

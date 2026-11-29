@@ -6,6 +6,7 @@ type GraphQlResponse<T> = { data?: T; errors?: GraphQlError[] }
 export async function wpQuery<T>(
   query: string,
   variables?: Record<string, unknown>,
+  options?: { fresh?: boolean },
 ): Promise<T> {
   let response: Response
   try {
@@ -13,7 +14,9 @@ export async function wpQuery<T>(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ query, variables }),
-      next: { revalidate: contentRevalidate },
+      ...(options?.fresh
+        ? { cache: "no-store" as const }
+        : { next: { revalidate: contentRevalidate } }),
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : "errore di rete"

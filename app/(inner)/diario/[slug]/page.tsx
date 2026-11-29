@@ -5,7 +5,7 @@ import JsonLd from "@/components/seo/JsonLd"
 import { relatedArticles } from "@/lib/journal"
 import { routes } from "@/lib/routes"
 import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
-import { articleSchema, breadcrumbSchema } from "@/lib/seo/schema"
+import { articleSchema, breadcrumbSchema, structuredData } from "@/lib/seo/schema"
 import { getCatalog } from "@/lib/wp/content"
 
 type PageProps = { params: Promise<{ slug: string }> }
@@ -50,7 +50,7 @@ export default async function Page({ params }: PageProps) {
   return (
     <>
       <JsonLd
-        data={[
+        data={structuredData(article.schemaRaw, [
           articleSchema({
             title: article.title,
             description: article.seoDescription || article.excerpt,
@@ -65,7 +65,7 @@ export default async function Page({ params }: PageProps) {
             { name: "Diario di viaggio", path: routes.journal },
             { name: article.title, path: routes.article(article.slug) },
           ]),
-        ]}
+        ])}
       />
       <ArticlePage article={article} related={related} />
     </>

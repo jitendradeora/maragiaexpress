@@ -41,6 +41,7 @@ import {
   sectionsFromHtml,
   imagesFromHtml,
   linkFromHtml,
+  cmsMediaUrl,
 } from "./html"
 
 type ImageNode = { sourceUrl?: string | null; altText?: string | null } | null
@@ -55,24 +56,16 @@ type SeoNode = {
   opengraphTitle?: string | null
   opengraphDescription?: string | null
   opengraphImage?: { sourceUrl?: string | null; altText?: string | null } | null
+  twitter?: {
+    card?: string | null
+    title?: string | null
+    description?: string | null
+    image?: string | null
+  } | null
   schema?: { raw?: string | null } | null
 } | null
 
-const seoSelection = `
-  seo {
-    title
-    metaDesc
-    canonical
-    metaRobotsNoindex
-    metaRobotsNofollow
-    opengraphTitle
-    opengraphDescription
-    opengraphImage { sourceUrl altText }
-  }
-`
-
-const pageSeoSelection = `
-  seo {
+const seoFields = `
     title
     metaDesc
     focuskw
@@ -83,9 +76,17 @@ const pageSeoSelection = `
     opengraphTitle
     opengraphDescription
     opengraphImage { sourceUrl altText }
+    twitter { card title description image }
     schema { raw }
+`
+
+const seoSelection = `
+  seo {
+    ${seoFields}
   }
 `
+
+const pageSeoSelection = seoSelection
 
 type DestinationNode = {
   slug?: string | null
@@ -189,6 +190,14 @@ type PageCrumb = {
   parent?: { node?: PageCrumb | null } | null
 }
 
+type OfficeNode = {
+  country?: string | null
+  address?: string | null
+  email?: string | null
+  image?: string | null
+  imageAlt?: string | null
+}
+
 type PageNode = {
   title?: string | null
   slug?: string | null
@@ -198,6 +207,7 @@ type PageNode = {
   featuredImage?: { node?: ImageNode } | null
   modified?: string | null
   parent?: { node?: PageCrumb | null } | null
+  offices?: OfficeNode[] | null
   seo?: SeoNode
 }
 
@@ -428,6 +438,17 @@ const homepageQuery = `
       journal { visible eyebrow title linkLabel linkUrl featuredSlug }
       faq { visible eyebrow title linkLabel linkUrl slugs }
       newsletter { visible eyebrow title titleEmphasis copy }
+      seo {
+        title
+        description
+        focusKeyphrase
+        ogTitle
+        ogDescription
+        ogImage { sourceUrl altText }
+        twitterTitle
+        twitterDescription
+        twitterImage { sourceUrl altText }
+      }
     }
   }
 `
@@ -474,12 +495,20 @@ function text(value?: string | null) {
   return value?.trim() ?? ""
 }
 
+function stripAppBase(path: string) {
+  const base = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/$/, "")
+  if (!base) return path
+  if (path === base) return "/"
+  if (path.startsWith(`${base}/`)) return path.slice(base.length) || "/"
+  return path
+}
+
 function publicCanonical(value?: string | null) {
   const raw = text(value)
   if (!raw) return ""
   const resolved = resolveWordPressUrl({ url: raw })
   if (!resolved || resolved.external || !resolved.href.startsWith("/")) return ""
-  return absoluteUrl(resolved.href)
+  return absoluteUrl(stripAppBase(resolved.href))
 }
 
 function yoastOf(seo?: SeoNode, modified?: string | null): YoastMeta {
@@ -493,8 +522,12 @@ function yoastOf(seo?: SeoNode, modified?: string | null): YoastMeta {
     noFollow: text(seo?.metaRobotsNofollow).toLowerCase() === "nofollow",
     ogTitle: text(seo?.opengraphTitle),
     ogDescription: text(seo?.opengraphDescription),
-    ogImage: text(seo?.opengraphImage?.sourceUrl),
+    ogImage: cmsMediaUrl(seo?.opengraphImage?.sourceUrl),
     ogImageAlt: text(seo?.opengraphImage?.altText),
+    twitterTitle: text(seo?.twitter?.title),
+    twitterDescription: text(seo?.twitter?.description),
+    twitterImage: cmsMediaUrl(seo?.twitter?.image),
+    twitterCard: text(seo?.twitter?.card),
     schemaRaw: text(seo?.schema?.raw),
     modifiedAt: text(modified),
   }
@@ -502,7 +535,7 @@ function yoastOf(seo?: SeoNode, modified?: string | null): YoastMeta {
 
 function imageOf(node?: ImageNode, fallback: string = siteImages.og) {
   return {
-    src: text(node?.sourceUrl) || fallback,
+    src: cmsMediaUrl(node?.sourceUrl) || fallback,
     alt: text(node?.altText),
   }
 }
@@ -640,7 +673,7 @@ function mapTour(node: TourNode): Tour | null {
       route: list(fields?.route, "place"),
       map: text(fields?.mapUrl),
       gallery: (fields?.gallery ?? [])
-        .map((item) => text(item.imageUrl))
+        .map((item) => cmsMediaUrl(item.imageUrl))
         .filter(Boolean),
       includes: list(fields?.includes, "item"),
       excludes: list(fields?.excludes, "item"),
@@ -867,6 +900,17 @@ type HomepageData = {
       titleEmphasis?: string | null
       copy?: string | null
     } | null
+    seo?: {
+      title?: string | null
+      description?: string | null
+      focusKeyphrase?: string | null
+      ogTitle?: string | null
+      ogDescription?: string | null
+      ogImage?: ImageNode
+      twitterTitle?: string | null
+      twitterDescription?: string | null
+      twitterImage?: ImageNode
+    } | null
   } | null
 }
 
@@ -914,7 +958,7 @@ function linkSection(section: CopySectionNode): HomeLinkSection {
 }
 
 export const getHomepage = cache(async (): Promise<HomePageContent> => {
-  const data = await wpQuery<HomepageData>(homepageQuery)
+  const data = await wpQuery<HomepageData>(homepageQuery, undefined, { fresh: true })
   const page = data.maragiaHomepage
   const hero = page?.hero
   if (!hero) {
@@ -1027,11 +1071,49 @@ export const getHomepage = cache(async (): Promise<HomePageContent> => {
       titleEmphasis: text(newsletter?.titleEmphasis),
       copy: text(newsletter?.copy),
     } satisfies HomeNewsletter,
+    seo: {
+      seoTitle: text(page?.seo?.title),
+      seoDescription: text(page?.seo?.description),
+      focusKeyword: text(page?.seo?.focusKeyphrase),
+      ogTitle: text(page?.seo?.ogTitle),
+      ogDescription: text(page?.seo?.ogDescription),
+      ogImage: cmsMediaUrl(page?.seo?.ogImage?.sourceUrl),
+      ogImageAlt: text(page?.seo?.ogImage?.altText),
+      twitterTitle: text(page?.seo?.twitterTitle),
+      twitterDescription: text(page?.seo?.twitterDescription),
+      twitterImage: cmsMediaUrl(page?.seo?.twitterImage?.sourceUrl),
+    },
   }
 })
 
+const contactOfficesQuery = `
+  query ContactOffices($id: ID!) {
+    page(id: $id, idType: URI) {
+      offices { country address email image imageAlt }
+    }
+  }
+`
+
+async function contactOffices(slug: string) {
+  if (slug !== "contact") return []
+  try {
+    const data = await wpQuery<{ page?: { offices?: OfficeNode[] | null } | null }>(
+      contactOfficesQuery,
+      { id: slug },
+    )
+    return data.page?.offices ?? []
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ""
+    if (message.includes("offices")) return []
+    throw error
+  }
+}
+
 export const getCmsPage = cache(async (slug: string): Promise<CmsPage | null> => {
-  const data = await wpQuery<{ page?: PageNode | null }>(pageQuery, { id: slug })
+  const [data, offices] = await Promise.all([
+    wpQuery<{ page?: PageNode | null }>(pageQuery, { id: slug }),
+    contactOffices(slug),
+  ])
   const page = data.page
   if (!page?.title) return null
   const content = page.content ?? ""
@@ -1060,6 +1142,15 @@ export const getCmsPage = cache(async (slug: string): Promise<CmsPage | null> =>
     contentImageAlt: contentImage?.alt ?? "",
     ancestors: pageAncestors(page.parent?.node),
     cta: link && resolvedLink ? { label: link.label, href: resolvedLink.href } : null,
+    offices: offices
+      .map((office) => ({
+        country: text(office.country),
+        address: text(office.address),
+        email: text(office.email),
+        image: text(office.image),
+        imageAlt: text(office.imageAlt),
+      }))
+      .filter((office) => office.country || office.address),
     ...yoastOf(page.seo, page.modified),
   }
 })

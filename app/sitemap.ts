@@ -34,6 +34,24 @@ function entry(
   }
 }
 
+function canonicalPath(canonical: string, fallback: string) {
+  if (!canonical) return fallback
+  try {
+    const url = new URL(canonical)
+    const site = new URL(siteConfig.url)
+    if (url.origin !== site.origin) return ""
+    const base = site.pathname.replace(/\/$/, "")
+    let path = url.pathname
+    if (base && (path === base || path.startsWith(`${base}/`))) {
+      path = path.slice(base.length) || "/"
+    }
+    if (!path.startsWith("/")) return ""
+    return path.length > 1 ? path.replace(/\/$/, "") : "/"
+  } catch {
+    return fallback
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [{ destinations, tours, experiences, articles }, index] = await Promise.all([
     getCatalog(),
@@ -44,7 +62,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticEntries = staticPages
     .filter((page) => page.path === "/" || !pages.some((item) => item.path === page.path && item.noIndex))
-    .map((page) => {
+    .flatMap((page) => {
+      const indexed = pages.find((item) => item.path === page.path)
+      const path = canonicalPath(indexed?.canonical ?? "", page.path)
+      if (!path) return []
       const sectionDates =
         page.path === "/destinazioni"
           ? destinations.map((item) => item.modifiedAt)
@@ -55,22 +76,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
               : page.path === "/diario"
                 ? articles.map((item) => item.modifiedAt)
                 : []
-      return entry(
-        page.path,
-        parsedDate(pageDate.get(page.path)) ?? latestDate(sectionDates),
-        page.path === "/" ? "weekly" : "monthly",
-        page.path === "/" ? 1 : 0.8,
-      )
+      return [
+        entry(
+          path,
+          parsedDate(pageDate.get(page.path)) ?? latestDate(sectionDates),
+          page.path === "/" ? "weekly" : "monthly",
+          page.path === "/" ? 1 : 0.8,
+        ),
+      ]
     })
 
   const seen = new Set(staticEntries.map((item) => item.url))
   const extraPages = pages
     .filter((page) => !page.noIndex && page.path !== "/")
-    .map((page) => entry(page.path, parsedDate(page.modifiedAt), "monthly", 0.6))
-    .filter((item) => {
-      if (seen.has(item.url)) return false
+    .flatMap((page) => {
+      const path = canonicalPath(page.canonical, page.path)
+      if (!path || path === "/") return []
+      const item = entry(path, parsedDate(page.modifiedAt), "monthly", 0.6)
+      if (seen.has(item.url)) return []
       seen.add(item.url)
-      return true
+      return [item]
     })
   const terms = [...index.categories, ...index.regions, ...index.tourCategories, ...index.faqGroups]
     .map((term) => entry(term.path, undefined, "weekly", 0.5))
@@ -86,15 +111,43 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...terms,
     ...destinations
       .filter((item) => !item.noIndex)
-      .map((item) => entry(routes.destination(item.slug), parsedDate(item.modifiedAt), "monthly", 0.7)),
+      .flatMap((item) => {
+        const path = canonicalPath(item.canonical, routes.destination(item.slug))
+        if (!path) return []
+        const row = entry(path, parsedDate(item.modifiedAt), "monthly", 0.7)
+        if (seen.has(row.url)) return []
+        seen.add(row.url)
+        return [row]
+      }),
     ...tours
       .filter((item) => !item.noIndex)
-      .map((item) => entry(routes.tour(item.slug), parsedDate(item.modifiedAt), "monthly", 0.7)),
+      .flatMap((item) => {
+        const path = canonicalPath(item.canonical, routes.tour(item.slug))
+        if (!path) return []
+        const row = entry(path, parsedDate(item.modifiedAt), "monthly", 0.7)
+        if (seen.has(row.url)) return []
+        seen.add(row.url)
+        return [row]
+      }),
     ...experiences
       .filter((item) => !item.noIndex)
-      .map((item) => entry(routes.experience(item.slug), parsedDate(item.modifiedAt), "monthly", 0.7)),
+      .flatMap((item) => {
+        const path = canonicalPath(item.canonical, routes.experience(item.slug))
+        if (!path) return []
+        const row = entry(path, parsedDate(item.modifiedAt), "monthly", 0.7)
+        if (seen.has(row.url)) return []
+        seen.add(row.url)
+        return [row]
+      }),
     ...articles
       .filter((item) => !item.noIndex)
-      .map((item) => entry(routes.article(item.slug), parsedDate(item.modifiedAt), "monthly", 0.6)),
+      .flatMap((item) => {
+        const path = canonicalPath(item.canonical, routes.article(item.slug))
+        if (!path) return []
+        const row = entry(path, parsedDate(item.modifiedAt), "monthly", 0.6)
+        if (seen.has(row.url)) return []
+        seen.add(row.url)
+        return [row]
+      }),
   ]
 }

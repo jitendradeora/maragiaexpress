@@ -5,8 +5,9 @@ import JsonLd from "@/components/seo/JsonLd"
 import { getStaticPage } from "@/data/pages"
 import { routes } from "@/lib/routes"
 import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
-import { breadcrumbSchema, faqPageSchema, webPageSchema } from "@/lib/seo/schema"
+import { breadcrumbSchema, faqPageSchema, structuredData, webPageSchema } from "@/lib/seo/schema"
 import { getCatalog, getCmsPage } from "@/lib/wp/content"
+import { leadingParagraphs } from "@/lib/wp/html"
 
 const fallback = getStaticPage("/faq")!
 
@@ -19,6 +20,14 @@ type FaqProps = {
 function readGroup(value?: string | string[]) {
   const group = Array.isArray(value) ? value[0] : value
   return group && /^[a-z0-9-]+$/.test(group) ? group : ""
+}
+
+function pageCopy(html: string) {
+  const paragraphs = leadingParagraphs(html)
+  return {
+    intro: paragraphs[0] || "",
+    paragraphs: paragraphs.slice(1),
+  }
 }
 
 export async function generateMetadata({ searchParams }: FaqProps): Promise<Metadata> {
@@ -45,13 +54,17 @@ export default async function Page({ searchParams }: FaqProps) {
     : catalog.faqGroups
   if (activeGroup) redirect(routes.faqGroup(activeGroup))
   const faqs = visible.flatMap((item) => item.items)
+  const copy = pageCopy(page.html)
+  const eyebrow = page.excerpt && page.excerpt !== copy.intro ? page.excerpt : ""
+  const title = page.seoTitle || page.title
+  const description = page.seoDescription || copy.intro || page.description
   return (
     <>
       <JsonLd
-        data={[
+        data={structuredData(page.schemaRaw, [
           webPageSchema({
-            title: page.title,
-            description: page.description,
+            title,
+            description,
             path: "/faq",
           }),
           faqPageSchema(faqs),
@@ -59,12 +72,16 @@ export default async function Page({ searchParams }: FaqProps) {
             { name: "Home", path: "/" },
             { name: page.title, path: "/faq" },
           ]),
-        ]}
+        ])}
       />
       <FaqPage
         title={page.title}
         groups={catalog.faqGroups}
-        intro={page.description}
+        intro={copy.intro || page.description}
+        paragraphs={copy.paragraphs}
+        eyebrow={eyebrow}
+        image={page.image}
+        imageAlt={page.imageAlt || page.title}
         activeGroup={activeGroup}
         site={catalog.site}
       />

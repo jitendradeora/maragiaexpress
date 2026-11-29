@@ -5,8 +5,8 @@ dist/
 build/
 .cache/
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 *.tsbuildinfo
 *-debug.log*
 logs/

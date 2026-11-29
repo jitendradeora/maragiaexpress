@@ -1,9 +1,11 @@
 "use client"
 
-import { Fragment, useState } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import { FooterLinks, SiteNav, useHeaderDismiss } from "./navigation/SiteNav"
 import BrandMark from "./BrandMark"
-import { EnquiryReady } from "./EnquiryReady"
+import { EnquiryReceived } from "./EnquiryReady"
+import { TurnstileField } from "./TurnstileField"
+import { withBasePath } from "@/lib/base-path"
 import ProfileLinks from "./ProfileLinks"
 import AppLink from "./AppLink"
 import SiteImage from "./SiteImage"
@@ -11,6 +13,7 @@ import { ArrowOutIcon } from "./icons"
 import type {
   Article,
   CmsPage,
+  ContactOffice,
   Destination,
   Experience,
   FaqGroup,
@@ -22,7 +25,7 @@ import type {
 } from "@/lib/content"
 import { routes } from "@/lib/routes"
 import { destinationListingHref } from "@/lib/destinations"
-import { formatJournalDate, journalListingHref } from "@/lib/journal"
+import { journalListingHref } from "@/lib/journal"
 import { tourListingHref } from "@/lib/tours"
 import { siteImages as images } from "@/data/site-images"
 
@@ -582,20 +585,42 @@ export function ExperiencesPage({
   experiences,
   page,
   totalPages,
+  document,
 }: {
   experiences: Experience[]
   page: number
   totalPages: number
+  document?: {
+    eyebrow: string
+    title: string
+    intro: string
+    paragraphs: string[]
+    image: string
+    imageAlt: string
+  }
 }) {
+  const fromPage = Boolean(document)
   return (
     <>
       <InnerHero
-        eyebrow="Modi di viaggiare"
-        title="Esperienze che ti somigliano."
-        intro="Scoperta culturale, viaggi attivi e comfort curato, riuniti attorno al modo in cui desideri vivere l’India."
-        image={images.craft}
+        eyebrow={fromPage ? document?.eyebrow || "" : "Modi di viaggiare"}
+        title={fromPage ? document?.title || "" : "Esperienze che ti somigliano."}
+        intro={
+          fromPage
+            ? document?.intro || ""
+            : "Scoperta culturale, viaggi attivi e comfort curato, riuniti attorno al modo in cui desideri vivere l’India."
+        }
+        image={fromPage ? document?.image || undefined : images.craft}
+        imageAlt={fromPage ? document?.imageAlt : undefined}
       />
       <main className="inner-main">
+        {fromPage && document?.paragraphs.length ? (
+          <div className="listing-intro">
+            {document.paragraphs.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        ) : null}
         {experiences.length === 0 ? (
           <p className="listing-empty">Nessuna esperienza è pubblicata in questo momento.</p>
         ) : (
@@ -690,52 +715,71 @@ export function ToursPage({
   activeCategory,
   page,
   totalPages,
+  document,
 }: {
   tours: Tour[]
   categories: { slug: string; name: string }[]
   activeCategory: string
   page: number
   totalPages: number
+  document?: {
+    eyebrow: string
+    title: string
+    intro: string
+    directoryEyebrow: string
+    directoryTitle: string
+    directoryParagraphs: string[]
+    image: string
+    imageAlt: string
+  }
 }) {
   const visibleCategories = categories.filter((category) =>
     tours.some((tour) => tour.categorySlug === category.slug),
   )
   const categoryName = categories.find((category) => category.slug === activeCategory)?.name
+  const fromPage = Boolean(document) && !categoryName
+  const directoryParagraphs = document?.directoryParagraphs ?? []
+  const hasDirectory = Boolean(
+    document?.directoryEyebrow || document?.directoryTitle || directoryParagraphs.length,
+  )
   return (
     <>
       <InnerHero
-        eyebrow="I viaggi di Maragià Express"
-        title={categoryName || "Tour dell’India."}
-        intro="Esplora la collezione di tour per tema, poi contatta il team per itinerari, date, servizi inclusi e disponibilità aggiornati."
-        image={images.rajasthan}
-        parent={categoryName ? ["Tour", routes.tours] : undefined}
+        eyebrow={fromPage ? document?.eyebrow || "" : categoryName ? "Tour" : "I viaggi di Maragià Express"}
+        title={fromPage ? document?.title || "" : categoryName || "Tour dell’India."}
+        intro={
+          fromPage
+            ? document?.intro || ""
+            : "Esplora la collezione di tour per tema, poi contatta il team per itinerari, date, servizi inclusi e disponibilità aggiornati."
+        }
+        image={fromPage ? document?.image || undefined : images.rajasthan}
+        imageAlt={fromPage ? document?.imageAlt : undefined}
+        parent={categoryName ? [document?.title || "Tour", routes.tours] : undefined}
       />
-      <main className="tours-page">
-        <div className="tour-directory-intro">
-          <p className="inner-eyebrow">La collezione</p>
-          <h2>Scegli un viaggio per iniziare la conversazione.</h2>
-          <p>
-            Questi sono i tour della collezione Maragià Express. Prezzi e
-            itinerari pubblicati sono indicati quando la fonte ufficiale fornisce
-            un valore valido, ma ogni dettaglio va riconfermato prima della
-            prenotazione.
-          </p>
-        </div>
-        {categories.length > 0 && (
-          <nav className="tour-filters" aria-label="Filtra per categoria">
-            <AppLink href={routes.tours} aria-current={activeCategory ? undefined : "page"}>
-              Tutte
-            </AppLink>
-            {categories.map((category) => (
-              <AppLink
-                href={routes.tourCategory(category.slug)}
-                aria-current={activeCategory === category.slug ? "page" : undefined}
-                key={category.slug}
-              >
-                {category.name}
-              </AppLink>
-            ))}
-          </nav>
+      <main className={fromPage && !hasDirectory ? "tours-page tours-page-compact" : "tours-page"}>
+        {fromPage ? (
+          hasDirectory ? (
+            <div className="tour-directory-intro">
+              {document?.directoryEyebrow ? (
+                <p className="inner-eyebrow">{document.directoryEyebrow}</p>
+              ) : null}
+              {document?.directoryTitle ? <h2>{document.directoryTitle}</h2> : null}
+              {directoryParagraphs.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
+          ) : null
+        ) : (
+          <div className="tour-directory-intro">
+            <p className="inner-eyebrow">La collezione</p>
+            <h2>Scegli un viaggio per iniziare la conversazione.</h2>
+            <p>
+              Questi sono i tour della collezione Maragià Express. Prezzi e
+              itinerari pubblicati sono indicati quando la fonte ufficiale fornisce
+              un valore valido, ma ogni dettaglio va riconfermato prima della
+              prenotazione.
+            </p>
+          </div>
         )}
         {visibleCategories.length === 0 && (
           <p className="tour-empty">Nessun tour corrisponde a questa selezione.</p>
@@ -808,6 +852,20 @@ function tourPageHref(category: string, page: number) {
   return tourListingHref(category, page)
 }
 
+function useScrollToFormIssue(
+  formRef: React.RefObject<HTMLFormElement | null>,
+  formError: string,
+  errors: Record<string, string>,
+) {
+  useEffect(() => {
+    const form = formRef.current
+    if (!form || (!formError && Object.keys(errors).length === 0)) return
+    const field = form.querySelector<HTMLElement>("[aria-invalid='true']")
+    const alert = form.querySelector<HTMLElement>("[role='alert']")
+    ;(field ?? alert)?.scrollIntoView({ block: "center" })
+  }, [formError, errors, formRef])
+}
+
 function TourGallery({ gallery, title }: { gallery: string[]; title: string }) {
   const [active, setActive] = useState(0)
   return (
@@ -865,42 +923,73 @@ function TourGallery({ gallery, title }: { gallery: string[]; title: string }) {
 }
 
 function TourEnquiryForm({ tour, site }: { tour: Tour; site: SiteProfile }) {
-  const [ready, setReady] = useState<{ subject: string; body: string } | null>(
-    null,
-  )
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  const [ready, setReady] = useState<{ email: string } | null>(null)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [formError, setFormError] = useState("")
+  const [pending, setPending] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState("")
+  const [turnstileReset, setTurnstileReset] = useState(0)
+  const formRef = useRef<HTMLFormElement>(null)
+  useScrollToFormIssue(formRef, formError, errors)
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const fields = [
-      ["Tour", tour.title],
-      ["Nome", data.get("name")],
-      ["Email", data.get("email")],
-      ["Telefono", data.get("phone")],
-      ["Paese", data.get("country")],
-      ["Date preferite", data.get("dates")],
-      ["Viaggiatori", data.get("travelers")],
-      ["Alloggio", data.get("accommodation")],
-      ["Messaggio", data.get("message")],
-    ]
-    const body = fields
-      .map(([label, value]) => `${label}: ${value || ""}`)
-      .join("\n")
-    setReady({ subject: `Richiesta tour: ${tour.title}`, body })
+    const form = event.currentTarget
+    const data = Object.fromEntries(new FormData(form))
+    if (!turnstileToken) {
+      setFormError("Conferma il controllo di sicurezza prima di inviare.")
+      return
+    }
+    setPending(true)
+    setFormError("")
+    try {
+      const response = await fetch(withBasePath("/api/contact"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...data,
+          source: "tour",
+          page: `/tour/${tour.slug}`,
+          tour: tour.title,
+          tourSlug: tour.slug,
+          turnstileToken,
+        }),
+      })
+      const payload = (await response.json()) as {
+        saved?: boolean
+        error?: string
+        errors?: Record<string, string>
+      }
+      if (!response.ok || !payload.saved) {
+        setErrors(payload.errors ?? {})
+        setFormError(payload.error || "Controlla i campi evidenziati.")
+        setTurnstileToken("")
+        setTurnstileReset((value) => value + 1)
+        return
+      }
+      setErrors({})
+      setReady({ email: typeof data.email === "string" ? data.email : "" })
+    } catch {
+      setFormError("Non riusciamo a inviare la richiesta. Riprova tra poco.")
+      setTurnstileToken("")
+      setTurnstileReset((value) => value + 1)
+    } finally {
+      setPending(false)
+    }
   }
   if (ready) {
     return (
       <div id="tour-enquiry">
-        <EnquiryReady
-          subject={ready.subject}
-          body={ready.body}
-          email={site.email}
-          onEdit={() => setReady(null)}
-        />
+        <EnquiryReceived email={ready.email} onAgain={() => setReady(null)} />
       </div>
     )
   }
   return (
-    <form className="inner-form tour-enquiry-form" onSubmit={submit} id="tour-enquiry">
+    <form
+      className="inner-form tour-enquiry-form"
+      onSubmit={submit}
+      id="tour-enquiry"
+      ref={formRef}
+    >
       <div className="tour-form-heading">
         <p className="inner-eyebrow">Informazioni su questo viaggio</p>
         <h2>Richiedi informazioni: {tour.title}</h2>
@@ -910,6 +999,12 @@ function TourEnquiryForm({ tour, site }: { tour: Tour; site: SiteProfile }) {
         </p>
       </div>
       <p className="inner-form-note">I campi con * sono obbligatori.</p>
+      <div className="hp-field" aria-hidden="true">
+        <label>
+          Sito web
+          <input name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
       <fieldset>
         <legend>Questo viaggio</legend>
         <label>
@@ -927,7 +1022,9 @@ function TourEnquiryForm({ tour, site }: { tour: Tour; site: SiteProfile }) {
               required
               autoComplete="name"
               placeholder="Nome e cognome"
+              aria-invalid={errors.name ? true : undefined}
             />
+            {errors.name && <span className="field-error">{errors.name}</span>}
           </label>
           <label>
             Indirizzo email *
@@ -937,8 +1034,10 @@ function TourEnquiryForm({ tour, site }: { tour: Tour; site: SiteProfile }) {
               type="email"
               autoComplete="email"
               placeholder="nome@esempio.it"
+              aria-invalid={errors.email ? true : undefined}
             />
             <span className="field-hint">Ti risponderemo a questo indirizzo.</span>
+            {errors.email && <span className="field-error">{errors.email}</span>}
           </label>
         </div>
         <div className="inner-field-row">
@@ -966,8 +1065,14 @@ function TourEnquiryForm({ tour, site }: { tour: Tour; site: SiteProfile }) {
         <div className="inner-field-row">
           <label>
             Date preferite *
-            <input name="dates" required placeholder="Mese o date" />
+            <input
+              name="dates"
+              required
+              placeholder="Mese o date"
+              aria-invalid={errors.dates ? true : undefined}
+            />
             <span className="field-hint">Se le date non sono definite, basta indicare il mese.</span>
+            {errors.dates && <span className="field-error">{errors.dates}</span>}
           </label>
           <label>
             Viaggiatori *
@@ -978,7 +1083,9 @@ function TourEnquiryForm({ tour, site }: { tour: Tour; site: SiteProfile }) {
               min="1"
               inputMode="numeric"
               placeholder="Es. 2"
+              aria-invalid={errors.travelers ? true : undefined}
             />
+            {errors.travelers && <span className="field-error">{errors.travelers}</span>}
           </label>
         </div>
         <label>
@@ -1001,22 +1108,29 @@ function TourEnquiryForm({ tour, site }: { tour: Tour; site: SiteProfile }) {
             rows={5}
             required
             placeholder="Ritmo, interessi, chi viaggia ed eventuali domande."
+            aria-invalid={errors.message ? true : undefined}
           />
           <span className="field-hint">
             Segnala esigenze di accessibilità, alimentari o il tipo di soggiorno che preferisci.
           </span>
+          {errors.message && <span className="field-error">{errors.message}</span>}
         </label>
         <label className="tour-consent">
           <input type="checkbox" required />
           <span>
-            Ho capito che devo ancora inviare l’email e che questa richiesta non
-            prenota il tour.
+            Ho capito che questa richiesta non prenota il tour.
           </span>
         </label>
       </fieldset>
+      <TurnstileField resetKey={turnstileReset} onToken={setTurnstileToken} />
+      {formError && (
+        <p className="form-error form-error-action" role="alert">
+          {formError}
+        </p>
+      )}
       <div className="tour-form-submit">
-        <button type="submit">
-          Continua con l’email <span aria-hidden="true">↗</span>
+        <button type="submit" disabled={pending}>
+          {pending ? "Invio in corso" : "Invia la richiesta"} <span aria-hidden="true">↗</span>
         </button>
         <small>
           Preferisci parlarci direttamente?{" "}
@@ -1170,29 +1284,6 @@ export function TourPage({
         </div>
       </section>
       <TourGallery gallery={gallery} title={tour.title} />
-      <section className="tour-map">
-        <div>
-          <p className="inner-eyebrow">Percorso</p>
-          <h2>La mappa del viaggio.</h2>
-          <p>Le tappe pubblicate per questo itinerario. La proposta conferma il percorso definitivo.</p>
-          <ul className="tour-map-destinations">
-            {details.route.map((place, index) => (
-              <li key={`${place}-${index}`}>{place}</li>
-            ))}
-          </ul>
-        </div>
-        {details.map ? (
-          <figure>
-            <img src={details.map} alt={`Mappa del percorso: ${tour.title}`} />
-            <figcaption>Mappa indicativa</figcaption>
-          </figure>
-        ) : (
-          <div className="tour-map-pending">
-            <span>M</span>
-            <p>La mappa viene confermata nella proposta scritta.</p>
-          </div>
-        )}
-      </section>
       <section className="tour-logistics">
         <div className="tour-inclusions">
           <div>
@@ -1301,42 +1392,61 @@ function RelatedCallout({
 function EnquiryForm({
   destinations,
   site,
+  source,
 }: {
   destinations: Destination[]
   site: SiteProfile
+  source: "contact" | "tailor-made"
 }) {
   const india = destinations.filter((item) => item.region === "india")
   const beyond = destinations.filter((item) => item.region !== "india")
-  const [ready, setReady] = useState<{ subject: string; body: string } | null>(null)
+  const [ready, setReady] = useState<{ email: string } | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState("")
   const [pending, setPending] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState("")
+  const [turnstileReset, setTurnstileReset] = useState(0)
+  const formRef = useRef<HTMLFormElement>(null)
+  useScrollToFormIssue(formRef, formError, errors)
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
+    const data = Object.fromEntries(new FormData(form))
+    if (!turnstileToken) {
+      setFormError("Conferma il controllo di sicurezza prima di inviare.")
+      return
+    }
     setPending(true)
     setFormError("")
     try {
-      const response = await fetch("/api/contact", {
+      const response = await fetch(withBasePath("/api/contact"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        body: JSON.stringify({
+          ...data,
+          source,
+          page: source === "contact" ? "/contact" : "/tailor-made",
+          turnstileToken,
+        }),
       })
       const payload = (await response.json()) as {
-        subject?: string
-        body?: string
+        saved?: boolean
         error?: string
         errors?: Record<string, string>
       }
-      if (!response.ok || !payload.subject || !payload.body) {
+      if (!response.ok || !payload.saved) {
         setErrors(payload.errors ?? {})
         setFormError(payload.error || "Controlla i campi evidenziati.")
+        setTurnstileToken("")
+        setTurnstileReset((value) => value + 1)
         return
       }
       setErrors({})
-      setReady({ subject: payload.subject, body: payload.body })
+      setReady({ email: typeof data.email === "string" ? data.email : "" })
     } catch {
-      setFormError("Non riusciamo a controllare la richiesta. Riprova tra poco.")
+      setFormError("Non riusciamo a inviare la richiesta. Riprova tra poco.")
+      setTurnstileToken("")
+      setTurnstileReset((value) => value + 1)
     } finally {
       setPending(false)
     }
@@ -1344,19 +1454,13 @@ function EnquiryForm({
   if (ready) {
     return (
       <div id="enquiry">
-        <EnquiryReady
-          subject={ready.subject}
-          body={ready.body}
-          email={site.email}
-          onEdit={() => setReady(null)}
-        />
+        <EnquiryReceived email={ready.email} onAgain={() => setReady(null)} />
       </div>
     )
   }
   return (
-    <form className="inner-form" onSubmit={submit} id="enquiry" noValidate>
+    <form className="inner-form" onSubmit={submit} id="enquiry" noValidate ref={formRef}>
       <p className="inner-form-note">I campi con * sono obbligatori.</p>
-      {formError && <p className="form-error" role="alert">{formError}</p>}
       <div className="hp-field" aria-hidden="true">
         <label>
           Sito web
@@ -1462,13 +1566,18 @@ function EnquiryForm({
           {errors.message && <span className="field-error">{errors.message}</span>}
         </label>
       </fieldset>
+      <TurnstileField resetKey={turnstileReset} onToken={setTurnstileToken} />
+      {formError && (
+        <p className="form-error form-error-action" role="alert">
+          {formError}
+        </p>
+      )}
       <button type="submit" disabled={pending}>
-        {pending ? "Controllo in corso" : "Continua con l’email"} <span aria-hidden="true">↗</span>
+        {pending ? "Invio in corso" : "Invia la richiesta"} <span aria-hidden="true">↗</span>
       </button>
       <small>
-        Nel passaggio successivo potrai rivedere il messaggio: è l’invio
-        dell’email a raggiungere il team. Nessun dato viene salvato o prenotato
-        su questa pagina.
+        La richiesta arriva al team e non prenota il viaggio. Ti risponderemo
+        all’indirizzo email indicato.
       </small>
     </form>
   )
@@ -1542,10 +1651,10 @@ export function TailorMadePage({
             <h2>Raccontaci cosa ti ispira.</h2>
             <p>
               {enquiryCopy ||
-                "Indica date e interessi. Nel passaggio successivo aprirai un’email e premerai Invia: è quel messaggio che riceverà il team."}
+                "Indica date e interessi. La richiesta arriva al team, che ti risponderà con una proposta."}
             </p>
           </div>
-          <EnquiryForm destinations={destinations} site={site} />
+          <EnquiryForm source="tailor-made" destinations={destinations} site={site} />
         </section>
       </main>
     </>
@@ -1610,24 +1719,46 @@ export function JournalPage({
   activeCategory,
   page,
   totalPages,
+  document,
 }: {
   articles: Article[]
   categories: { slug: string; name: string }[]
   activeCategory: string
   page: number
   totalPages: number
+  document?: {
+    eyebrow: string
+    title: string
+    intro: string
+    paragraphs: string[]
+    image: string
+    imageAlt: string
+  }
 }) {
   const categoryName = categories.find((category) => category.slug === activeCategory)?.name
+  const fromPage = Boolean(document) && !categoryName
   return (
     <>
       <InnerHero
-        eyebrow="Diario di viaggio"
-        title={categoryName || "Appunti per il viaggiatore curioso."}
-        intro="Consigli pratici di pianificazione e contesto culturale per un viaggio in India più consapevole."
-        image={images.palace}
-        parent={categoryName ? ["Diario di viaggio", routes.journal] : undefined}
+        eyebrow={fromPage ? document?.eyebrow || "" : "Diario di viaggio"}
+        title={fromPage ? document?.title || "" : categoryName || "Appunti per il viaggiatore curioso."}
+        intro={
+          fromPage
+            ? document?.intro || ""
+            : "Consigli pratici di pianificazione e contesto culturale per un viaggio in India più consapevole."
+        }
+        image={fromPage ? document?.image || undefined : images.palace}
+        imageAlt={fromPage ? document?.imageAlt : undefined}
+        parent={categoryName ? [document?.title || "Diario di viaggio", routes.journal] : undefined}
       />
       <main className="inner-main">
+        {fromPage && document?.paragraphs.length ? (
+          <div className="listing-intro">
+            {document.paragraphs.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        ) : null}
         {categories.length > 0 && (
           <nav className="journal-filters" aria-label="Filtra per categoria">
             <AppLink href={routes.journal} aria-current={activeCategory ? undefined : "page"}>
@@ -1693,7 +1824,6 @@ export function ArticlePage({
   article: Article
   related: Article[]
 }) {
-  const published = formatJournalDate(article.publishedAt)
   return (
     <>
       <InnerHero
@@ -1707,11 +1837,11 @@ export function ArticlePage({
       <main className="article-page">
         <header>
           <span>
-            {article.author
+            {article.author && !/^(madmin|admin|administrator)$/i.test(article.author)
               ? `A cura di ${article.author}`
               : "A cura della redazione di Maragià Express"}
           </span>
-          {published && <time dateTime={article.publishedAt.slice(0, 10)}>{published}</time>}
+          <span>Consigli di viaggio</span>
         </header>
         <div
           className="cms-content"
@@ -1735,12 +1865,20 @@ export function FaqPage({
   title,
   groups,
   intro,
+  paragraphs = [],
+  eyebrow = "",
+  image,
+  imageAlt,
   activeGroup,
   site,
 }: {
   title: string
   groups: FaqGroup[]
   intro: string
+  paragraphs?: string[]
+  eyebrow?: string
+  image?: string
+  imageAlt?: string
   activeGroup: string
   site: SiteProfile
 }) {
@@ -1756,12 +1894,21 @@ export function FaqPage({
   return (
     <>
       <InnerHero
-        eyebrow="Domande frequenti"
+        eyebrow={groupTitle ? "Domande frequenti" : eyebrow}
         title={groupTitle || title}
         intro={intro}
+        image={groupTitle ? undefined : image}
+        imageAlt={groupTitle ? undefined : imageAlt}
         parent={groupTitle ? [title, routes.faq] : undefined}
       />
       <main className="faq-page">
+        {!groupTitle && paragraphs.length ? (
+          <div className="listing-intro">
+            {paragraphs.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        ) : null}
         {groups.length > 0 && (
           <nav className="faq-filters" aria-label="Filtra per gruppo">
             <AppLink href="/faq" aria-current={activeGroup ? undefined : "page"}>
@@ -1829,6 +1976,20 @@ export function FaqPage({
   )
 }
 
+function PinIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+      />
+      <circle cx="12" cy="11" r="2.2" fill="currentColor" />
+    </svg>
+  )
+}
+
 export function ContactPage({
   title,
   intro,
@@ -1836,6 +1997,7 @@ export function ContactPage({
   note,
   image,
   imageAlt,
+  offices,
   destinations,
   site,
 }: {
@@ -1845,6 +2007,7 @@ export function ContactPage({
   note: string
   image?: string
   imageAlt?: string
+  offices: ContactOffice[]
   destinations: Destination[]
   site: SiteProfile
 }) {
@@ -1858,6 +2021,27 @@ export function ContactPage({
         imageAlt={imageAlt}
       />
       <main className="contact-page">
+        {offices.length > 0 && (
+          <section className="office-grid" aria-label="Sedi">
+            {offices.map((office) => (
+              <article className="office-card" key={`${office.country}-${office.address}`}>
+                {office.image ? (
+                  <img src={office.image} alt={office.imageAlt || office.country} />
+                ) : null}
+                <div>
+                  <p>
+                    <PinIcon />
+                    <strong>{office.country}</strong>
+                  </p>
+                  <address>{office.address}</address>
+                  {office.email ? (
+                    <AppLink href={`mailto:${office.email}`}>{office.email}</AppLink>
+                  ) : null}
+                </div>
+              </article>
+            ))}
+          </section>
+        )}
         <section>
           <p className="inner-eyebrow">Contatto diretto</p>
           <h2>{heading}</h2>
@@ -1874,14 +2058,16 @@ export function ContactPage({
               <span>Email</span>
               <AppLink href={`mailto:${site.email}`}>{site.email}</AppLink>
             </li>
-            <li>
-              <span>Sede</span>
-              <p>{site.location}</p>
-            </li>
+            {offices.length === 0 && (
+              <li>
+                <span>Sede</span>
+                <p>{site.location}</p>
+              </li>
+            )}
           </ul>
           <ProfileLinks socials={site.socials} />
         </section>
-        <EnquiryForm destinations={destinations} site={site} />
+        <EnquiryForm source="contact" destinations={destinations} site={site} />
       </main>
     </>
   )
