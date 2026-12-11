@@ -1,0 +1,109 @@
+# Maragià Express
+
+> Maragià Express plans tailor-made private journeys through India, Bhutan, Nepal, and Sri Lanka. The public website is in Italian.
+
+The company is based in Udaipur, Rajasthan. Visitors browse destinations, tours, experiences, and the travel journal, then send a contact, tour, or tailor-made enquiry.
+
+This file follows the [llms.txt](https://llmstxt.org/) convention. It lists the public pages on [https://www.maragiaexpress.com/](https://www.maragiaexpress.com/). `maragiaexpress.com` is the same website.
+
+**Public pages**
+
+- `/` — homepage: hero, introduction, featured destinations, tours, and experiences, a promo, the planning process, reasons to travel, a journal highlight, a short FAQ, and a newsletter form.
+- `/destinazioni` — destination index.
+- `/destinazioni/{slug}` — one destination.
+- `/tour` — tour index.
+- `/tour/{slug}` — one tour.
+- `/esperienze` — experience index.
+- `/esperienze/{slug}` — one experience.
+- `/tailor-made` — tailor-made journey enquiry.
+- `/about` — company story.
+- `/diario` — travel journal index.
+- `/diario/{slug}` — one journal article.
+- `/contact` — contact details, offices, and the enquiry form.
+- `/faq` — frequently asked questions.
+- `/travel-information` — practical travel notes.
+- `/privacy` — privacy policy.
+- `/terms` — terms and conditions.
+- `/payment-policy` — payment terms.
+- `/cancellation-policy` — cancellation and refund terms.
+- `/area/{slug}` — a destination area. Current areas are India (`india`) and Oltre l’India (`oltre-india`).
+- `/categoria-tour/{slug}` — a tour category.
+- `/category/{slug}` — a journal category. Current categories are Cultura, Pianificazione, and Viaggiare bene.
+- `/gruppo-faq/{slug}` — an FAQ group: Il viaggio, Preventivi e prezzi, and Pagamenti e documenti.
+
+Older English and Italian paths, including `/blog`, `/destinations`, `/tours`, `/experiences`, and `/travel-journal`, permanently redirect to these Italian routes.
+
+**Current destinations**
+
+- `/destinazioni/rajasthan` — Rajasthan.
+- `/destinazioni/ladakh` — Ladakh e Himalaya.
+- `/destinazioni/wildlife-india` — India selvaggia.
+- `/destinazioni/bhutan` — Bhutan.
+- `/destinazioni/nepal` — Nepal.
+- `/destinazioni/sri-lanka` — Sri Lanka.
+
+**Current tours**
+
+- `/tour/tour-of-india` — Tour dell’India.
+- `/tour/maharajas-tour` — Il tour del Maragià.
+- `/tour/natural-kerala` — Kerala naturale.
+- `/tour/three-cats-of-india` — I tre felini dell’India.
+- `/tour/indian-festival-of-colors` — Festa dei colori India.
+- `/tour/camel-fair` — Fiera dei cammelli.
+- `/tour/hemis-feast-festival` — La festa di Hemis.
+- `/tour/hemis-feast-adventure` — La festa di Hemis.
+- `/tour/overland-himalaya-tour` — Himalaya on the road.
+- `/tour/rajasthan-on-bicycle` — Rajasthan in bicicletta.
+- `/tour/classic-south-india` — Viaggio classico nell’India del Sud.
+- `/tour/introduction-to-india` — Introduzione all’India.
+- `/tour/karnataka-and-goa` — Viaggio in Karnataka e Goa.
+- `/tour/bengal-and-sikkim` — Viaggio in Bengala e Sikkim.
+- `/tour/temples-and-tribes-of-orissa` — Templi e tribù dell’Orissa.
+- `/tour/gujarat-trip` — Viaggio in Gujarat.
+- `/tour/rural-rajasthan` — Rajasthan rurale.
+
+Tour categories are Tour dell’India, Tour Culturali dell’India, Tour dei Festival Indiani, Avventure nel Mondo India, and Lusso e Splendore.
+
+**Current experiences**
+
+- `/esperienze/tailor-made-journeys` — Viaggi su misura.
+- `/esperienze/culture-heritage` — Cultura e patrimonio.
+- `/esperienze/adventure-cycling` — Avventura e bicicletta.
+- `/esperienze/festivals` — Festival e celebrazioni.
+- `/esperienze/luxury-travel` — Dimore storiche e soggiorni raffinati.
+
+**Current journal**
+
+- `/diario/planning-first-visit-india` — Pianificare il primo viaggio in India.
+- `/diario/rajasthan-heritage-cities` — Leggere il Rajasthan attraverso le sue città storiche.
+- `/diario/travel-at-a-slower-pace` — Perché un viaggio più lento spesso rivela di più.
+
+**Contact**
+
+- Public email: mail@maragiaexpress.com
+- Public phone and WhatsApp: +91 97840 02880
+- Public location: Udaipur, Rajasthan, India
+- Social profiles: [Facebook](https://www.facebook.com/maragiaexpress/), [Instagram](https://www.instagram.com/maragia_express), [YouTube](https://www.youtube.com/@maragiaexpress), [Trustpilot](https://www.trustpilot.com/review/maragiaexpress.com)
+
+## Public pages
+
+- [Home](https://www.maragiaexpress.com/): Italian homepage for tailor-made travel.
+- [Destinazioni](https://www.maragiaexpress.com/destinazioni): Destination index.
+- [Tour](https://www.maragiaexpress.com/tour): Tour index.
+- [Esperienze](https://www.maragiaexpress.com/esperienze): Experience index.
+- [Viaggi su misura](https://www.maragiaexpress.com/tailor-made): Tailor-made enquiry.
+- [Chi siamo](https://www.maragiaexpress.com/about): Company story.
+- [Diario](https://www.maragiaexpress.com/diario): Travel journal.
+- [Contatti](https://www.maragiaexpress.com/contact): Enquiry form and offices.
+- [FAQ](https://www.maragiaexpress.com/faq): Booking and travel questions.
+- [Informazioni utili](https://www.maragiaexpress.com/travel-information): Practical travel notes.
+- [Privacy](https://www.maragiaexpress.com/privacy): Privacy notice.
+- [Termini](https://www.maragiaexpress.com/terms): Terms and conditions.
+- [Pagamenti](https://www.maragiaexpress.com/payment-policy): Payment terms.
+- [Cancellazione](https://www.maragiaexpress.com/cancellation-policy): Cancellation and refund terms.
+
+## Optional
+
+- [Sitemap](https://www.maragiaexpress.com/sitemap.xml): Public page URLs.
+- [Robots](https://www.maragiaexpress.com/robots.txt): Crawler rules.
+- [This file](https://www.maragiaexpress.com/llms.txt): Public page guide for language models.

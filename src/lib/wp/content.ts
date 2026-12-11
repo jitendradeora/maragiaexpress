@@ -1166,10 +1166,10 @@ const pageIndexQuery = `
         ${seoSelection}
       }
     }
-    categories(first: 100) { nodes { slug name uri } }
-    destinationRegions(first: 100) { nodes { slug name uri } }
-    tourCategories(first: 100) { nodes { slug name uri } }
-    faqGroups(first: 100) { nodes { slug name uri } }
+    categories(first: 100) { nodes { slug name uri ${seoSelection} } }
+    destinationRegions(first: 100) { nodes { slug name uri ${seoSelection} } }
+    tourCategories(first: 100) { nodes { slug name uri ${seoSelection} } }
+    faqGroups(first: 100) { nodes { slug name uri ${seoSelection} } }
   }
 `
 
@@ -1179,7 +1179,7 @@ export type IndexedTerm = {
   slug: string
   name: string
   path: string
-}
+} & YoastMeta
 
 export type ContentIndex = {
   pages: IndexedPage[]
@@ -1189,7 +1189,7 @@ export type ContentIndex = {
   faqGroups: IndexedTerm[]
 }
 
-type TermNode = { slug?: string | null; name?: string | null; uri?: string | null }
+type TermNode = { slug?: string | null; name?: string | null; uri?: string | null; seo?: SeoNode }
 
 function pagePath(node: { slug?: string | null; uri?: string | null }, fallback: string) {
   const resolved = resolveWordPressUrl({
@@ -1231,12 +1231,33 @@ function indexedTerm(node: TermNode | null | undefined, typename: string): Index
   if (!resolved || resolved.external || !resolved.href.startsWith("/")) return null
   const path = resolved.href.split(/[?#]/)[0]
   if (!path || path === "/") return null
-  return { slug, name, path }
+  return { slug, name, path, ...yoastOf(node?.seo) }
 }
 
 export function findIndexedTerm(terms: IndexedTerm[], path: string) {
   return terms.find((term) => term.path === path) ?? null
 }
+
+export const getSeoSettings = cache(async () => {
+  try {
+    const data = await wpQuery<{
+      maragiaSeoSettings?: { metaKeywords?: string | null; schema?: string | null } | null
+    }>(`
+      query PublicSeoSettings {
+        maragiaSeoSettings { metaKeywords schema }
+      }
+    `)
+    return {
+      keywords: text(data.maragiaSeoSettings?.metaKeywords)
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
+      schema: text(data.maragiaSeoSettings?.schema),
+    }
+  } catch {
+    return { keywords: [] as string[], schema: "" }
+  }
+})
 
 export const getContentIndex = cache(async (): Promise<ContentIndex> => {
   const data = await wpQuery<{

@@ -90,11 +90,49 @@ export function webPageSchema({
   }
 }
 
+export function schemaFromSettings(raw?: string) {
+  return parseYoastSchema(raw) ?? [organizationSchema(), websiteSchema()]
+}
+
 export function structuredData(
   schemaRaw: string | undefined,
   fallback: Record<string, unknown> | Array<Record<string, unknown>>,
 ) {
   return parseYoastSchema(schemaRaw) ?? fallback
+}
+
+function canonicalPublicString(value: string) {
+  if (!/^https?:\/\//i.test(value)) return value
+  try {
+    const url = new URL(value)
+    const host = url.hostname.toLowerCase()
+    if (host !== "maragiaexpress.com" && host !== "www.maragiaexpress.com") return value
+    if (
+      url.pathname.startsWith("/wp-content/") ||
+      url.pathname.startsWith("/wp-json/") ||
+      url.pathname === "/graphql"
+    ) {
+      return value
+    }
+    const site = new URL(siteConfig.url)
+    url.protocol = "https:"
+    url.hostname = site.hostname
+    url.port = ""
+    return url.toString()
+  } catch {
+    return value
+  }
+}
+
+function rewritePublicUrls(value: unknown): unknown {
+  if (typeof value === "string") return canonicalPublicString(value)
+  if (Array.isArray(value)) return value.map(rewritePublicUrls)
+  if (value && typeof value === "object") {
+    const next: Record<string, unknown> = {}
+    for (const [key, item] of Object.entries(value)) next[key] = rewritePublicUrls(item)
+    return next
+  }
+  return value
 }
 
 export function parseYoastSchema(raw?: string) {
@@ -103,7 +141,7 @@ export function parseYoastSchema(raw?: string) {
   try {
     const parsed = JSON.parse(value) as unknown
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null
-    const record = parsed as Record<string, unknown>
+    const record = rewritePublicUrls(parsed) as Record<string, unknown>
     const graph = record["@graph"]
     if (Array.isArray(graph) && graph.length === 0) return null
     if (!record["@type"] && !Array.isArray(graph)) return null

@@ -30,6 +30,13 @@ export function absoluteUrl(path = "/") {
   return new URL(prefixed, `${siteOrigin(siteConfig.url)}/`).toString()
 }
 
+function socialTitle(title: string) {
+  const brand = siteConfig.name
+  const trimmed = title.trim()
+  if (!trimmed || trimmed === brand || trimmed.endsWith(`| ${brand}`)) return trimmed || brand
+  return `${trimmed} | ${brand}`
+}
+
 export function createPageMetadata({
   title,
   description,
@@ -41,11 +48,12 @@ export function createPageMetadata({
   keywords,
 }: PageSeoInput): Metadata {
   const url = absoluteUrl(path)
+  const sharedTitle = socialTitle(title)
 
   return {
     title,
     description,
-    keywords,
+    ...(keywords && keywords.length > 0 ? { keywords } : {}),
     alternates: {
       canonical: url,
     },
@@ -55,7 +63,7 @@ export function createPageMetadata({
     openGraph: {
       type,
       url,
-      title: `${title} | ${siteConfig.name}`,
+      title: sharedTitle,
       description,
       siteName: siteConfig.name,
       locale: "it_IT",
@@ -70,7 +78,7 @@ export function createPageMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} | ${siteConfig.name}`,
+      title: sharedTitle,
       description,
       images: [image],
     },
@@ -133,11 +141,14 @@ export function applyYoastSeo(metadata: Metadata, seo?: YoastMetadata | null) {
     metadata.alternates = { ...metadata.alternates, canonical: seo.canonical }
     if (metadata.openGraph) metadata.openGraph.url = seo.canonical
   }
-  const keywords = [seo.focusKeyword, seo.keywords]
-    .flatMap((value) => (value ?? "").split(","))
+  const explicitKeywords = (seo.keywords ?? "")
+    .split(",")
     .map((value) => value.trim())
     .filter(Boolean)
-  if (keywords.length > 0) metadata.keywords = [...new Set(keywords)]
+  if (explicitKeywords.length > 0) {
+    const focus = seo.focusKeyword?.trim()
+    metadata.keywords = [...new Set([...(focus ? [focus] : []), ...explicitKeywords])]
+  }
   if (seo.noIndex || seo.noFollow) {
     const index = !seo.noIndex
     const follow = !seo.noFollow

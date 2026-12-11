@@ -9,8 +9,8 @@ import {
   selectDestinations,
 } from "@/lib/destinations"
 import { routes } from "@/lib/routes"
-import { createPageMetadata } from "@/lib/seo/metadata"
-import { breadcrumbSchema, webPageSchema } from "@/lib/seo/schema"
+import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
+import { breadcrumbSchema, structuredData, webPageSchema } from "@/lib/seo/schema"
 import { findIndexedTerm, getCatalog, getContentIndex } from "@/lib/wp/content"
 
 const fallback = getStaticPage(routes.destinations)!
@@ -42,13 +42,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       noIndex: true,
     })
   }
-  return createPageMetadata({
-    title: query.page > 1 ? `${term.name}, pagina ${query.page}` : term.name,
-    description: fallback.description,
-    path: query.page > 1 ? `${term.path}?page=${query.page}` : term.path,
-    image: fallback.image,
-    noIndex: query.page > 1,
-  })
+  const title = query.page > 1 ? `${term.name}, pagina ${query.page}` : term.name
+  return applyYoastSeo(
+    createPageMetadata({
+      title,
+      description: term.seoDescription || fallback.description,
+      path: query.page > 1 ? `${term.path}?page=${query.page}` : term.path,
+      image: fallback.image,
+      noIndex: query.page > 1,
+    }),
+    query.page > 1 ? { ...term, seoTitle: title, canonical: "" } : term,
+  )
 }
 
 export default async function Page(props: Props) {
@@ -62,10 +66,10 @@ export default async function Page(props: Props) {
   return (
     <>
       <JsonLd
-        data={[
+        data={structuredData(query.page > 1 ? "" : term.schemaRaw, [
           webPageSchema({
-            title: term.name,
-            description: fallback.description,
+            title: term.seoTitle || term.name,
+            description: term.seoDescription || fallback.description,
             path,
             type: "CollectionPage",
           }),
@@ -74,7 +78,7 @@ export default async function Page(props: Props) {
             { name: "Destinazioni", path: routes.destinations },
             { name: term.name, path },
           ]),
-        ]}
+        ])}
       />
       <DestinationsPage
         destinations={selection.items}

@@ -8,7 +8,7 @@ function required(name: string, value: string | undefined) {
 
 export const env = {
   wpGraphqlUrl: required("WP_GRAPHQL_URL", process.env.WP_GRAPHQL_URL),
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://maragiaexpress.com",
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.maragiaexpress.com",
 }
 
 export const contentRevalidate = 60

@@ -5,7 +5,7 @@ import JsonLd from "@/components/seo/JsonLd"
 import { getStaticPage } from "@/data/pages"
 import { routes } from "@/lib/routes"
 import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
-import { breadcrumbSchema, faqPageSchema, webPageSchema } from "@/lib/seo/schema"
+import { breadcrumbSchema, faqPageSchema, structuredData, webPageSchema } from "@/lib/seo/schema"
 import { findIndexedTerm, getCatalog, getCmsPage, getContentIndex } from "@/lib/wp/content"
 
 const fallback = getStaticPage(routes.faq)!
@@ -31,12 +31,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return applyYoastSeo(
     createPageMetadata({
       title: term.name,
-      description: page?.description ?? fallback.description,
+      description: term.seoDescription || page?.description || fallback.description,
       path: term.path,
       image: page?.image || fallback.image,
       imageAlt: page?.imageAlt || term.name,
     }),
-    null,
+    term,
   )
 }
 
@@ -56,10 +56,10 @@ export default async function Page({ params }: Props) {
   return (
     <>
       <JsonLd
-        data={[
+        data={structuredData(term.schemaRaw, [
           webPageSchema({
-            title: term.name,
-            description: page.description,
+            title: term.seoTitle || term.name,
+            description: term.seoDescription || page.description,
             path: term.path,
           }),
           faqPageSchema(faqs),
@@ -68,7 +68,7 @@ export default async function Page({ params }: Props) {
             { name: page.title, path: routes.faq },
             { name: term.name, path: term.path },
           ]),
-        ]}
+        ])}
       />
       <FaqPage
         title={page.title}
