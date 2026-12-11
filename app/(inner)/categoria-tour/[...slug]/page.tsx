@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { ToursPage } from "@/components/InnerPages"
 import JsonLd from "@/components/seo/JsonLd"
 import { getStaticPage } from "@/data/pages"
 import { routes } from "@/lib/routes"
-import { createPageMetadata } from "@/lib/seo/metadata"
-import { breadcrumbSchema, webPageSchema } from "@/lib/seo/schema"
+import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
+import { breadcrumbSchema, structuredData, webPageSchema } from "@/lib/seo/schema"
 import { readTourQuery, selectTours, tourCategoryOptions } from "@/lib/tours"
 import { findIndexedTerm, getCatalog, getContentIndex } from "@/lib/wp/content"
 
@@ -38,22 +38,26 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       noIndex: true,
     })
   }
-  return createPageMetadata({
-    title: query.page > 1 ? `${term.name}, pagina ${query.page}` : term.name,
-    description: fallback.description,
-    path: query.page > 1 ? `${term.path}?page=${query.page}` : term.path,
-    image: fallback.image,
-    noIndex: query.page > 1,
-  })
+  const title = query.page > 1 ? `${term.name}, pagina ${query.page}` : term.name
+  return applyYoastSeo(
+    createPageMetadata({
+      title,
+      description: term.seoDescription || fallback.description,
+      path: query.page > 1 ? `${term.path}?page=${query.page}` : term.path,
+      image: fallback.image,
+      noIndex: query.page > 1,
+    }),
+    query.page > 1 ? { ...term, seoTitle: title, canonical: "" } : term,
+  )
 }
 
 export default async function Page(props: Props) {
   const { query, tours, term } = await load(props)
   if (!term) notFound()
+  if (query.page > 1) redirect(term.path)
   const categories = tourCategoryOptions(tours)
-  const selection = selectTours(tours, term.slug, query.page)
-  if (selection.outOfRange) notFound()
-  const path = query.page > 1 ? `${term.path}?page=${query.page}` : term.path
+  const selection = selectTours(tours, term.slug, 1, Math.max(tours.length, 1))
+  const path = term.path
 
   return (
     <>
@@ -76,8 +80,8 @@ export default async function Page(props: Props) {
         tours={selection.items}
         categories={categories}
         activeCategory={term.slug}
-        page={query.page}
-        totalPages={selection.totalPages}
+        page={1}
+        totalPages={1}
       />
     </>
   )

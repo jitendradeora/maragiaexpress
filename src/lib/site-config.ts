@@ -1,5 +1,5 @@
 function publicSiteUrl() {
-  const configured = (process.env.NEXT_PUBLIC_SITE_URL || "https://maragiaexpress.com").replace(/\/$/, "")
+  const configured = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.maragiaexpress.com").replace(/\/$/, "")
   const base = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/$/, "")
   if (!base || configured.endsWith(base)) return configured
   return `${configured}${base}`

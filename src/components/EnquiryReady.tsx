@@ -1,6 +1,7 @@
 "use client"
 
 import { siteConfig } from "@/lib/site-config"
+import { useScrollIntoViewOnMount } from "./FormSubmitFeedback"
 
 export function enquiryMailto(subject: string, body: string, email: string = siteConfig.email) {
   return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
@@ -13,8 +14,16 @@ export function EnquiryReceived({
   email: string
   onAgain: () => void
 }) {
+  const messageRef = useScrollIntoViewOnMount<HTMLDivElement>()
+
   return (
-    <div className="enquiry-ready" role="status">
+    <div
+      className="enquiry-ready"
+      role="status"
+      aria-live="polite"
+      tabIndex={-1}
+      ref={messageRef}
+    >
       <p className="inner-eyebrow">Richiesta ricevuta</p>
       <h3>Grazie. Il team ha ricevuto la tua richiesta.</h3>
       <p>

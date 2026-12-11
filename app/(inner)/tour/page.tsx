@@ -72,9 +72,9 @@ export default async function Page({ searchParams }: ListingProps) {
   const activeCategory = categories.some((category) => category.slug === query.category)
     ? query.category
     : ""
-  const selection = selectTours(tours, activeCategory, query.page)
-  if (selection.outOfRange) notFound()
-  if (activeCategory) redirect(tourListingHref(activeCategory, query.page))
+  if (query.page > 1) redirect(routes.tours)
+  if (activeCategory) redirect(tourListingHref(activeCategory, 1))
+  const selection = selectTours(tours, "", 1, Math.max(tours.length, 1))
 
   const document = tourDocument(cmsPage)
   const schema = parseYoastSchema(cmsPage.schemaRaw)
@@ -104,9 +104,9 @@ export default async function Page({ searchParams }: ListingProps) {
       <ToursPage
         tours={selection.items}
         categories={categories}
-        activeCategory={activeCategory}
-        page={query.page}
-        totalPages={selection.totalPages}
+        activeCategory=""
+        page={1}
+        totalPages={1}
         document={document}
       />
     </>

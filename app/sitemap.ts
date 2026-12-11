@@ -39,7 +39,8 @@ function canonicalPath(canonical: string, fallback: string) {
   try {
     const url = new URL(canonical)
     const site = new URL(siteConfig.url)
-    if (url.origin !== site.origin) return ""
+    const publicHost = (hostname: string) => hostname.toLowerCase().replace(/^www\./, "")
+    if (publicHost(url.hostname) !== publicHost(site.hostname)) return ""
     const base = site.pathname.replace(/\/$/, "")
     let path = url.pathname
     if (base && (path === base || path.startsWith(`${base}/`))) {

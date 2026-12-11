@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState } from "react"
 import { FooterLinks, SiteNav, useHeaderDismiss } from "./navigation/SiteNav"
 import BrandMark from "./BrandMark"
 import { EnquiryReceived } from "./EnquiryReady"
+import { FormSubmitLabel, paintPendingState } from "./FormSubmitFeedback"
 import { TurnstileField } from "./TurnstileField"
 import { withBasePath } from "@/lib/base-path"
 import ProfileLinks from "./ProfileLinks"
@@ -23,6 +24,7 @@ import type {
   Tour,
   TourDetails,
 } from "@/lib/content"
+import { trackFormStart, trackGenerateLead } from "@/lib/analytics"
 import { routes } from "@/lib/routes"
 import { destinationListingHref } from "@/lib/destinations"
 import { journalListingHref } from "@/lib/journal"
@@ -934,6 +936,8 @@ function TourEnquiryForm({ tour, site }: { tour: Tour; site: SiteProfile }) {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
+    trackFormStart(form)
+    if (pending) return
     const data = Object.fromEntries(new FormData(form))
     if (!turnstileToken) {
       setFormError("Conferma il controllo di sicurezza prima di inviare.")
@@ -941,6 +945,8 @@ function TourEnquiryForm({ tour, site }: { tour: Tour; site: SiteProfile }) {
     }
     setPending(true)
     setFormError("")
+    setErrors({})
+    await paintPendingState()
     try {
       const response = await fetch(withBasePath("/api/contact"), {
         method: "POST",
@@ -966,6 +972,8 @@ function TourEnquiryForm({ tour, site }: { tour: Tour; site: SiteProfile }) {
         setTurnstileReset((value) => value + 1)
         return
       }
+      const website = typeof data.website === "string" ? data.website.trim() : ""
+      if (!website) trackGenerateLead(form)
       setErrors({})
       setReady({ email: typeof data.email === "string" ? data.email : "" })
     } catch {
@@ -978,7 +986,7 @@ function TourEnquiryForm({ tour, site }: { tour: Tour; site: SiteProfile }) {
   }
   if (ready) {
     return (
-      <div id="tour-enquiry">
+      <div id="tour-enquiry" className="enquiry-success">
         <EnquiryReceived email={ready.email} onAgain={() => setReady(null)} />
       </div>
     )
@@ -989,6 +997,9 @@ function TourEnquiryForm({ tour, site }: { tour: Tour; site: SiteProfile }) {
       onSubmit={submit}
       id="tour-enquiry"
       ref={formRef}
+      data-analytics-form="Tour enquiry"
+      data-analytics-location="Tour detail"
+      data-analytics-tour={tour.title}
     >
       <div className="tour-form-heading">
         <p className="inner-eyebrow">Informazioni su questo viaggio</p>
@@ -1129,8 +1140,8 @@ function TourEnquiryForm({ tour, site }: { tour: Tour; site: SiteProfile }) {
         </p>
       )}
       <div className="tour-form-submit">
-        <button type="submit" disabled={pending}>
-          {pending ? "Invio in corso" : "Invia la richiesta"} <span aria-hidden="true">↗</span>
+        <button type="submit" disabled={pending} aria-busy={pending}>
+          <FormSubmitLabel pending={pending} />
         </button>
         <small>
           Preferisci parlarci direttamente?{" "}
@@ -1411,6 +1422,8 @@ function EnquiryForm({
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
+    trackFormStart(form)
+    if (pending) return
     const data = Object.fromEntries(new FormData(form))
     if (!turnstileToken) {
       setFormError("Conferma il controllo di sicurezza prima di inviare.")
@@ -1418,6 +1431,8 @@ function EnquiryForm({
     }
     setPending(true)
     setFormError("")
+    setErrors({})
+    await paintPendingState()
     try {
       const response = await fetch(withBasePath("/api/contact"), {
         method: "POST",
@@ -1441,6 +1456,8 @@ function EnquiryForm({
         setTurnstileReset((value) => value + 1)
         return
       }
+      const website = typeof data.website === "string" ? data.website.trim() : ""
+      if (!website) trackGenerateLead(form)
       setErrors({})
       setReady({ email: typeof data.email === "string" ? data.email : "" })
     } catch {
@@ -1453,13 +1470,21 @@ function EnquiryForm({
   }
   if (ready) {
     return (
-      <div id="enquiry">
+      <div id="enquiry" className="enquiry-success">
         <EnquiryReceived email={ready.email} onAgain={() => setReady(null)} />
       </div>
     )
   }
   return (
-    <form className="inner-form" onSubmit={submit} id="enquiry" noValidate ref={formRef}>
+    <form
+      className="inner-form"
+      onSubmit={submit}
+      id="enquiry"
+      noValidate
+      ref={formRef}
+      data-analytics-form={source === "contact" ? "Contact" : "Tailor made enquiry"}
+      data-analytics-location={source === "contact" ? "Contact page" : "Tailor made page"}
+    >
       <p className="inner-form-note">I campi con * sono obbligatori.</p>
       <div className="hp-field" aria-hidden="true">
         <label>
@@ -1572,8 +1597,8 @@ function EnquiryForm({
           {formError}
         </p>
       )}
-      <button type="submit" disabled={pending}>
-        {pending ? "Invio in corso" : "Invia la richiesta"} <span aria-hidden="true">↗</span>
+      <button type="submit" disabled={pending} aria-busy={pending}>
+        <FormSubmitLabel pending={pending} />
       </button>
       <small>
         La richiesta arriva al team e non prenota il viaggio. Ti risponderemo

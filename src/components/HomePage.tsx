@@ -4,6 +4,11 @@ import { FormEvent, useState } from "react"
 import { FooterLinks, SiteNav, useHeaderDismiss } from "./navigation/SiteNav"
 import BackToTop from "./BackToTop"
 import BrandMark from "./BrandMark"
+import {
+  FormSubmitLabel,
+  paintPendingState,
+  useScrollIntoViewOnMount,
+} from "./FormSubmitFeedback"
 import { TurnstileField } from "./TurnstileField"
 import { withBasePath } from "@/lib/base-path"
 import ProfileLinks from "./ProfileLinks"
@@ -30,6 +35,7 @@ import type {
   SiteProfile,
   Tour,
 } from "@/lib/content"
+import { trackFormStart, trackGenerateLead } from "@/lib/analytics"
 import { routes } from "@/lib/routes"
 
 function Brand({ site, priority = false }: { site: SiteProfile; priority?: boolean }) {
@@ -515,6 +521,38 @@ function Faq({
   )
 }
 
+function NewsletterSuccess({
+  email,
+  contactEmail,
+  onAgain,
+}: {
+  email: string
+  contactEmail: string
+  onAgain: () => void
+}) {
+  const messageRef = useScrollIntoViewOnMount<HTMLDivElement>()
+
+  return (
+    <div
+      className="newsletter-ready"
+      role="status"
+      aria-live="polite"
+      tabIndex={-1}
+      ref={messageRef}
+    >
+      <p>
+        L’iscrizione di <strong>{email}</strong> è stata inviata. Il team
+        risponde da {contactEmail}.
+      </p>
+      <div className="newsletter-actions">
+        <button type="button" onClick={onAgain}>
+          Cambia email
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function Newsletter({ section, email: contactEmail }: { section: HomeNewsletter; email: string }) {
   const [email, setEmail] = useState<string | null>(null)
   const [error, setError] = useState("")
@@ -524,7 +562,10 @@ function Newsletter({ section, email: contactEmail }: { section: HomeNewsletter;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
+    const form = event.currentTarget
+    trackFormStart(form)
+    if (pending) return
+    const data = new FormData(form)
     const address = String(data.get("email") || "").trim()
     if (!turnstileToken) {
       setError("Conferma il controllo di sicurezza prima di inviare.")
@@ -532,6 +573,7 @@ function Newsletter({ section, email: contactEmail }: { section: HomeNewsletter;
     }
     setPending(true)
     setError("")
+    await paintPendingState()
     try {
       const response = await fetch(withBasePath("/api/contact"), {
         method: "POST",
@@ -553,6 +595,7 @@ function Newsletter({ section, email: contactEmail }: { section: HomeNewsletter;
         setTurnstileReset((value) => value + 1)
         return
       }
+      if (!String(data.get("website") || "").trim()) trackGenerateLead(form)
       setEmail(address)
     } catch {
       setError("Non riusciamo a inviare l’iscrizione. Riprova tra poco.")
@@ -578,19 +621,18 @@ function Newsletter({ section, email: contactEmail }: { section: HomeNewsletter;
         {section.copy && <p>{section.copy}</p>}
       </div>
       {email ? (
-        <div className="newsletter-ready" role="status">
-          <p>
-            L’iscrizione di <strong>{email}</strong> è stata inviata. Il team
-            risponde da {contactEmail}.
-          </p>
-          <div className="newsletter-actions">
-            <button type="button" onClick={() => setEmail(null)}>
-              Cambia email
-            </button>
-          </div>
-        </div>
+        <NewsletterSuccess
+          email={email}
+          contactEmail={contactEmail}
+          onAgain={() => setEmail(null)}
+        />
       ) : (
-        <form className="newsletter-form" onSubmit={handleSubmit}>
+        <form
+          className="newsletter-form"
+          onSubmit={handleSubmit}
+          data-analytics-form="Newsletter"
+          data-analytics-location="Homepage newsletter"
+        >
           <div className="hp-field" aria-hidden="true">
             <label>
               Sito web
@@ -609,8 +651,13 @@ function Newsletter({ section, email: contactEmail }: { section: HomeNewsletter;
           </label>
           <TurnstileField resetKey={turnstileReset} onToken={setTurnstileToken} />
           {error && <p role="alert">{error}</p>}
-          <button className="button button-gold" type="submit" disabled={pending}>
-            {pending ? "Invio in corso" : "Iscriviti"}
+          <button
+            className="button button-gold"
+            type="submit"
+            disabled={pending}
+            aria-busy={pending}
+          >
+            <FormSubmitLabel pending={pending} idleLabel="Iscriviti" showArrow={false} />
           </button>
           <p>
             Nessun dato viene salvato su questo sito. L’iscrizione viene inviata

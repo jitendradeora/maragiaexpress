@@ -1,4 +1,4 @@
-const inbox = "info@maragiaexpress.com"
+const inbox = "mail@maragiaexpress.com"
 const endpoint = "https://api.brevo.com/v3/smtp/email"
 
 export async function sendEnquiryEmail(message: {
