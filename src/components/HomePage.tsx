@@ -38,6 +38,16 @@ import type {
 import { trackFormStart, trackGenerateLead } from "@/lib/analytics"
 import { routes } from "@/lib/routes"
 
+function emphasizedTitle(title: string, emphasis: string) {
+  return (
+    <>
+      {title}
+      {title && emphasis ? " " : null}
+      {emphasis ? <em>{emphasis}</em> : null}
+    </>
+  )
+}
+
 function Brand({ site, priority = false }: { site: SiteProfile; priority?: boolean }) {
   return (
     <AppLink className="brand" href="/" aria-label={`${site.name}, home page`}>
@@ -158,10 +168,7 @@ function Hero({ hero }: { hero: HomeHero }) {
       <div className="hero-content">
         {hero.eyebrow && <p className="eyebrow eyebrow-light">{hero.eyebrow}</p>}
         {(hero.title || hero.titleEmphasis) && (
-          <h1>
-            {hero.title}
-            {hero.titleEmphasis && <em>{hero.titleEmphasis}</em>}
-          </h1>
+          <h1>{emphasizedTitle(hero.title, hero.titleEmphasis)}</h1>
         )}
         {hero.copy && <p className="hero-copy">{hero.copy}</p>}
         {(hero.primaryCta || hero.secondaryCta) && (
@@ -200,10 +207,7 @@ function Introduction({ section }: { section: HomeIntroduction }) {
       <div className="intro-title">
         {section.eyebrow && <p className="eyebrow">{section.eyebrow}</p>}
         {(section.title || section.titleEmphasis) && (
-          <h2>
-            {section.title}
-            {section.titleEmphasis && <em>{section.titleEmphasis}</em>}
-          </h2>
+          <h2>{emphasizedTitle(section.title, section.titleEmphasis)}</h2>
         )}
       </div>
       <div className="intro-image">
@@ -368,10 +372,7 @@ function RajasthanFeature({ section }: { section: HomePromo }) {
       <div className="rajasthan-content">
         {section.eyebrow && <p className="eyebrow eyebrow-light">{section.eyebrow}</p>}
         {(section.title || section.titleEmphasis) && (
-          <h2>
-            {section.title}
-            {section.titleEmphasis && <em>{section.titleEmphasis}</em>}
-          </h2>
+          <h2>{emphasizedTitle(section.title, section.titleEmphasis)}</h2>
         )}
         {section.copy && <p>{section.copy}</p>}
         {section.button && (
@@ -613,10 +614,7 @@ function Newsletter({ section, email: contactEmail }: { section: HomeNewsletter;
       <div className="newsletter-copy">
         {section.eyebrow && <p className="eyebrow eyebrow-light">{section.eyebrow}</p>}
         {(section.title || section.titleEmphasis) && (
-          <h2 id="newsletter-title">
-            {section.title}
-            {section.titleEmphasis && <em>{section.titleEmphasis}</em>}
-          </h2>
+          <h2 id="newsletter-title">{emphasizedTitle(section.title, section.titleEmphasis)}</h2>
         )}
         {section.copy && <p>{section.copy}</p>}
       </div>

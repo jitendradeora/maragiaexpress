@@ -99,6 +99,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return [item]
     })
   const terms = [...index.categories, ...index.regions, ...index.tourCategories, ...index.faqGroups]
+    .filter((term) => !term.noIndex && term.slug !== "uncategorized")
     .map((term) => entry(term.path, undefined, "weekly", 0.5))
     .filter((item) => {
       if (seen.has(item.url)) return false

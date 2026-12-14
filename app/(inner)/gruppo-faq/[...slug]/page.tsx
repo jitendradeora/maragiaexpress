@@ -6,6 +6,7 @@ import { getStaticPage } from "@/data/pages"
 import { routes } from "@/lib/routes"
 import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
 import { breadcrumbSchema, faqPageSchema, structuredData, webPageSchema } from "@/lib/seo/schema"
+import { describeArchive } from "@/lib/seo/archive-descriptions"
 import { findIndexedTerm, getCatalog, getCmsPage, getContentIndex } from "@/lib/wp/content"
 
 const fallback = getStaticPage(routes.faq)!
@@ -28,15 +29,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       noIndex: true,
     })
   }
+  const described = describeArchive(term)
   return applyYoastSeo(
     createPageMetadata({
       title: term.name,
-      description: term.seoDescription || page?.description || fallback.description,
+      description: described.seoDescription || page?.description || fallback.description,
       path: term.path,
       image: page?.image || fallback.image,
       imageAlt: page?.imageAlt || term.name,
     }),
-    term,
+    described,
   )
 }
 
@@ -50,16 +52,17 @@ export default async function Page({ params }: Props) {
   ])
   const term = findIndexedTerm(index.faqGroups, path)
   if (!page || !term) notFound()
+  const described = describeArchive(term)
   const visible = catalog.faqGroups.filter((group) => group.slug === term.slug)
   const faqs = visible.flatMap((group) => group.items)
 
   return (
     <>
       <JsonLd
-        data={structuredData(term.schemaRaw, [
+        data={structuredData(described.seoDescription !== term.seoDescription ? "" : term.schemaRaw, [
           webPageSchema({
             title: term.seoTitle || term.name,
-            description: term.seoDescription || page.description,
+            description: described.seoDescription || page.description,
             path: term.path,
           }),
           faqPageSchema(faqs),

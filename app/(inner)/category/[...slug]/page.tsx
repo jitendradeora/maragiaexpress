@@ -11,6 +11,7 @@ import {
 import { routes } from "@/lib/routes"
 import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
 import { breadcrumbSchema, structuredData, webPageSchema } from "@/lib/seo/schema"
+import { describeArchive } from "@/lib/seo/archive-descriptions"
 import { findIndexedTerm, getCatalog, getContentIndex } from "@/lib/wp/content"
 
 const fallback = getStaticPage(routes.journal)!
@@ -42,16 +43,22 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       noIndex: true,
     })
   }
+  const described = describeArchive(term)
   const title = query.page > 1 ? `${term.name}, pagina ${query.page}` : term.name
+  const noIndex = query.page > 1 || term.slug === "uncategorized" || term.noIndex
   return applyYoastSeo(
     createPageMetadata({
       title,
-      description: term.seoDescription || fallback.description,
+      description: described.seoDescription || fallback.description,
       path: query.page > 1 ? `${term.path}?page=${query.page}` : term.path,
       image: fallback.image,
-      noIndex: query.page > 1,
+      noIndex,
     }),
-    query.page > 1 ? { ...term, seoTitle: title, canonical: "" } : term,
+    {
+      ...described,
+      noIndex,
+      ...(query.page > 1 ? { seoTitle: title, canonical: "" } : {}),
+    },
   )
 }
 
@@ -62,14 +69,15 @@ export default async function Page(props: Props) {
   const selection = selectArticles(articles, term.slug, query.page)
   if (selection.outOfRange) notFound()
   const path = query.page > 1 ? `${term.path}?page=${query.page}` : term.path
+  const described = describeArchive(term)
 
   return (
     <>
       <JsonLd
-        data={structuredData(query.page > 1 ? "" : term.schemaRaw, [
+        data={structuredData(query.page > 1 || described.seoDescription !== term.seoDescription ? "" : term.schemaRaw, [
           webPageSchema({
             title: term.seoTitle || term.name,
-            description: term.seoDescription || fallback.description,
+            description: described.seoDescription || fallback.description,
             path,
             type: "CollectionPage",
           }),

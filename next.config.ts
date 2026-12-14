@@ -137,6 +137,11 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        source: "/domanda/:slug",
+        destination: "/faq",
+        permanent: true,
+      },
+      {
         source: "/blog",
         destination: "/diario",
         permanent: true,

@@ -7,6 +7,7 @@ import { routes } from "@/lib/routes"
 import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
 import { breadcrumbSchema, structuredData, webPageSchema } from "@/lib/seo/schema"
 import { readTourQuery, selectTours, tourCategoryOptions } from "@/lib/tours"
+import { describeArchive } from "@/lib/seo/archive-descriptions"
 import { findIndexedTerm, getCatalog, getContentIndex } from "@/lib/wp/content"
 
 const fallback = getStaticPage(routes.tours)!
@@ -38,16 +39,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       noIndex: true,
     })
   }
+  const described = describeArchive(term)
   const title = query.page > 1 ? `${term.name}, pagina ${query.page}` : term.name
   return applyYoastSeo(
     createPageMetadata({
       title,
-      description: term.seoDescription || fallback.description,
+      description: described.seoDescription || fallback.description,
       path: query.page > 1 ? `${term.path}?page=${query.page}` : term.path,
       image: fallback.image,
       noIndex: query.page > 1,
     }),
-    query.page > 1 ? { ...term, seoTitle: title, canonical: "" } : term,
+    query.page > 1 ? { ...described, seoTitle: title, canonical: "" } : described,
   )
 }
 
@@ -65,7 +67,7 @@ export default async function Page(props: Props) {
         data={[
           webPageSchema({
             title: term.name,
-            description: fallback.description,
+            description: describeArchive(term).seoDescription || fallback.description,
             path,
             type: "CollectionPage",
           }),
