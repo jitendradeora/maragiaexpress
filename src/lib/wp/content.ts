@@ -215,7 +215,7 @@ type IndexedPageNode = {
   slug?: string | null
   uri?: string | null
   isFrontPage?: boolean | null
-  modified?: string | null
+  modifiedGmt?: string | null
   seo?: SeoNode
 }
 
@@ -1162,7 +1162,7 @@ const pageIndexQuery = `
         slug
         uri
         isFrontPage
-        modified
+        modifiedGmt
         ${seoSelection}
       }
     }
@@ -1274,7 +1274,7 @@ export const getContentIndex = cache(async (): Promise<ContentIndex> => {
     pages.push({
       path,
       isFrontPage: Boolean(node.isFrontPage),
-      ...yoastOf(node.seo, node.modified),
+      ...yoastOf(node.seo, node.modifiedGmt),
     })
   }
   const terms = (nodes: TermNode[] | undefined, typename: string) =>
