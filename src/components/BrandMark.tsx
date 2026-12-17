@@ -9,7 +9,7 @@ export default function BrandMark({
     <img
       className="brand-logo"
       src={withBasePath("/mglogo.png")}
-      alt=""
+      alt="Maragià Express"
       width={200}
       height={200}
       decoding="async"

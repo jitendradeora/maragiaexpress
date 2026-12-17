@@ -13,6 +13,9 @@ const basePath =
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  experimental: {
+    globalNotFound: true,
+  },
   ...(basePath ? { basePath } : {}),
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
