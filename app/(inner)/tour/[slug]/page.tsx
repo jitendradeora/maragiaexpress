@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { TourPage } from "@/components/InnerPages"
 import JsonLd from "@/components/seo/JsonLd"
 import { routes } from "@/lib/routes"
+import { withDistinctTitle } from "@/lib/seo/distinct-titles"
 import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
 import { breadcrumbSchema, structuredData, touristTripSchema } from "@/lib/seo/schema"
 import { getCatalog } from "@/lib/wp/content"
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     image: tour.image,
     imageAlt: tour.imageAlt,
   })
-  return applyYoastSeo(metadata, tour)
+  return applyYoastSeo(metadata, withDistinctTitle(tour, routes.tour(tour.slug)))
 }
 
 export default async function Page({ params }: PageProps) {

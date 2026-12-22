@@ -21,6 +21,8 @@ const EXACT_ROUTES = new Set([
   "payment-policy",
   "cancellation-policy",
   "travel-information",
+  "galleria",
+  "feedback",
 ])
 
 const TREE_ROUTES = new Set([

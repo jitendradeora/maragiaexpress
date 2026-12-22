@@ -8,6 +8,7 @@ import { applyYoastSeo, createPageMetadata } from "@/lib/seo/metadata"
 import { breadcrumbSchema, structuredData, webPageSchema } from "@/lib/seo/schema"
 import { readTourQuery, selectTours, tourCategoryOptions } from "@/lib/tours"
 import { describeArchive } from "@/lib/seo/archive-descriptions"
+import { withDistinctTitle } from "@/lib/seo/distinct-titles"
 import { findIndexedTerm, getCatalog, getContentIndex } from "@/lib/wp/content"
 
 const fallback = getStaticPage(routes.tours)!
@@ -49,7 +50,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       image: fallback.image,
       noIndex: query.page > 1,
     }),
-    query.page > 1 ? { ...described, seoTitle: title, canonical: "" } : described,
+    query.page > 1
+      ? { ...described, seoTitle: title, canonical: "" }
+      : withDistinctTitle(described, term.path),
   )
 }
 

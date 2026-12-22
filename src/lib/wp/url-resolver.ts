@@ -115,7 +115,14 @@ function safeSlug(value: string) {
 
 function safeSuffix(search: string, hash: string) {
   const query = /^\?[A-Za-z0-9._~%=&+-]*$/.test(search) ? search : ""
-  const fragment = /^#[A-Za-z0-9._~%-]*$/.test(hash) ? hash : ""
+  let fragment = hash.trim()
+  try {
+    fragment = decodeURIComponent(fragment).trim()
+  } catch {
+    fragment = ""
+  }
+  if (fragment && !fragment.startsWith("#")) fragment = `#${fragment}`
+  fragment = /^#[A-Za-z0-9._~-]*$/.test(fragment) ? fragment : ""
   return `${query}${fragment}`
 }
 

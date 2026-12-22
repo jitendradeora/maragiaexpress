@@ -38,12 +38,16 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-export default async function RootLayout({
+async function SeoJsonLd() {
+  const settings = await getSeoSettings()
+  return <JsonLd data={schemaFromSettings(settings.schema)} />
+}
+
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const settings = await getSeoSettings()
   return (
     <html lang="it" className={`${displayFont.variable} ${bodyFont.variable}`}>
       <body>
@@ -80,8 +84,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <a className="skip-link" href="#main-content">
           Vai al contenuto principale
         </a>
-        <JsonLd data={schemaFromSettings(settings.schema)} />
         <Suspense fallback={null}>
+          <SeoJsonLd />
           <Analytics />
         </Suspense>
         {children}

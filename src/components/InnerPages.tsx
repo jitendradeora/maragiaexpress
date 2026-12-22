@@ -4,7 +4,9 @@ import { Fragment, useEffect, useRef, useState } from "react"
 import { FooterLinks, SiteNav, useHeaderDismiss } from "./navigation/SiteNav"
 import BrandMark from "./BrandMark"
 import { EnquiryReceived } from "./EnquiryReady"
+import { DateRangeField } from "./DateRangeField"
 import { FormSubmitLabel, paintPendingState } from "./FormSubmitFeedback"
+import { enquiryMaxDate, enquiryMinDate } from "@/lib/travel-dates"
 import { TurnstileField } from "./TurnstileField"
 import { withBasePath } from "@/lib/base-path"
 import ProfileLinks from "./ProfileLinks"
@@ -38,6 +40,7 @@ type SampleItineraryDay = {
   description: string
   overnight: string
   meals: string
+  hotel: string
 }
 
 function createSampleItinerary(details: TourDetails): SampleItineraryDay[] {
@@ -77,6 +80,7 @@ function createSampleItinerary(details: TourDetails): SampleItineraryDay[] {
           "Trasferimento privato all’arrivo e tempo per sistemarsi. In serata, un breve incontro illustra lo svolgimento dei giorni successivi. Contenuto indicativo fino alla conferma del programma.",
         overnight: destination,
         meals: "Cena",
+        hotel: "",
       }
     }
 
@@ -89,6 +93,7 @@ function createSampleItinerary(details: TourDetails): SampleItineraryDay[] {
           "Colazione, poi trasferimento privato in aeroporto o in stazione. L’orario di partenza segue i voli confermati.",
         overnight: "—",
         meals: "Colazione",
+        hotel: "",
       }
     }
 
@@ -100,6 +105,7 @@ function createSampleItinerary(details: TourDetails): SampleItineraryDay[] {
         description: `Partenza da ${destination} dopo colazione e viaggio con calma, con una sosta lungo il percorso prima del check-in a ${nextDestination}.`,
         overnight: nextDestination,
         meals: "Colazione, pranzo, cena",
+        hotel: "",
       }
     }
 
@@ -110,6 +116,7 @@ function createSampleItinerary(details: TourDetails): SampleItineraryDay[] {
       description: stayNotes[index % stayNotes.length],
       overnight: destination,
       meals: "Colazione, cena",
+      hotel: "",
     }
   })
 }
@@ -243,7 +250,7 @@ function Breadcrumbs({
   )
 }
 
-function InnerHero({
+export function InnerHero({
   eyebrow,
   title,
   intro,
@@ -916,7 +923,7 @@ function TourGallery({ gallery, title }: { gallery: string[]; title: string }) {
             onClick={() => setActive(index)}
             key={image}
           >
-            <img src={image} alt="" loading="lazy" />
+            <img src={image} alt={`Mostra immagine ${index + 1}`} loading="lazy" />
           </button>
         ))}
       </div>
@@ -1076,13 +1083,13 @@ function TourEnquiryForm({ tour, site }: { tour: Tour; site: SiteProfile }) {
         <div className="inner-field-row">
           <label>
             Date preferite *
-            <input
-              name="dates"
+            <DateRangeField
               required
-              placeholder="Mese o date"
-              aria-invalid={errors.dates ? true : undefined}
+              invalid={Boolean(errors.dates)}
+              minDate={enquiryMinDate()}
+              maxDate={enquiryMaxDate()}
             />
-            <span className="field-hint">Se le date non sono definite, basta indicare il mese.</span>
+            <span className="field-hint">Seleziona le date dal calendario.</span>
             {errors.dates && <span className="field-error">{errors.dates}</span>}
           </label>
           <label>
@@ -1181,7 +1188,9 @@ export function TourPage({
       : ["Itinerario aggiornato disponibile su richiesta"],
   }
   const gallery = details.gallery.length ? details.gallery : [tour.image]
-  const sampleItinerary = createSampleItinerary(details)
+  const sampleItinerary = details.itinerary.length
+    ? details.itinerary
+    : createSampleItinerary(details)
   const chapters = groupItinerary(sampleItinerary)
   return (
     <>
@@ -1213,8 +1222,8 @@ export function TourPage({
               <div>
                 <dt>Località</dt>
                 <dd>
-                  {details.route.length}{" "}
-                  {details.route.length === 1 ? "tappa" : "tappe"}
+                  {details.locality ||
+                    `${details.route.length} ${details.route.length === 1 ? "tappa" : "tappe"}`}
                 </dd>
               </div>
               <div>
@@ -1284,6 +1293,12 @@ export function TourPage({
                             <dt>Pasti</dt>
                             <dd>{item.meals}</dd>
                           </div>
+                          {item.hotel ? (
+                            <div>
+                              <dt>Albergo</dt>
+                              <dd>{item.hotel}</dd>
+                            </div>
+                          ) : null}
                         </dl>
                       </div>
                     </li>
@@ -1565,8 +1580,12 @@ function EnquiryForm({
         <div className="inner-field-row">
           <label>
             Date indicative
-            <input name="dates" placeholder="Mese o date" />
-            <span className="field-hint">Se le date non sono definite, basta indicare il mese.</span>
+            <DateRangeField
+              invalid={Boolean(errors.dates)}
+              minDate={enquiryMinDate()}
+              maxDate={enquiryMaxDate()}
+            />
+            <span className="field-hint">Facoltativo. Seleziona le date dal calendario.</span>
           </label>
           <label>
             Interessi

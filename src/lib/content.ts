@@ -73,15 +73,43 @@ export type Destination = {
   regionName: string
 } & YoastMeta
 
+export type TourDay = {
+  day: number
+  place: string
+  title: string
+  description: string
+  overnight: string
+  meals: string
+  hotel: string
+}
+
 export type TourDetails = {
   price: string
   duration: string
+  locality: string
   route: string[]
+  itinerary: TourDay[]
   map: string
   gallery: string[]
   includes: string[]
   excludes: string[]
 }
+
+export type GalleryPhoto = {
+  src: string
+  alt: string
+}
+
+export type GalleryPage = {
+  title: string
+  description: string
+  eyebrow: string
+  heading: string
+  copy: string
+  image: string
+  imageAlt: string
+  photos: GalleryPhoto[]
+} & YoastMeta
 
 export type Tour = {
   slug: string
