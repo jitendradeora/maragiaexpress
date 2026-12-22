@@ -1,3 +1,5 @@
+import { isTravelDateValue } from "@/lib/travel-dates"
+
 export const leadSources = ["contact", "tailor-made", "tour"] as const
 
 export type LeadSource = (typeof leadSources)[number]
@@ -68,6 +70,7 @@ export function validateLead(input: Record<string, unknown>): LeadResult {
   }
   if (lead.message.length < 10) errors.message = "Scrivi un messaggio di almeno 10 caratteri."
   if (lead.source === "tour" && !lead.dates) errors.dates = "Indica le date preferite."
+  if (lead.dates && !isTravelDateValue(lead.dates)) errors.dates = "Seleziona date valide dal calendario."
   const travelersRequired = lead.source === "tour"
   if ((travelersRequired || lead.travelers) && !/^([1-9]|[1-9][0-9])$/.test(lead.travelers)) {
     errors.travelers = "Indica un numero di viaggiatori tra 1 e 99."

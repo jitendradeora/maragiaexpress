@@ -6,6 +6,7 @@ import type {
   Experience,
   FaqGroup,
   FaqItem,
+  GalleryPage,
   HomeExperiencesSection,
   HomeFaqSection,
   HomeHero,
@@ -118,8 +119,17 @@ type TourNode = {
   tourFields?: {
     price?: string | null
     duration?: string | null
+    locality?: string | null
     mapUrl?: string | null
     route?: { place?: string | null }[] | null
+    itinerary?: {
+      place?: string | null
+      title?: string | null
+      description?: string | null
+      overnight?: string | null
+      meals?: string | null
+      hotel?: string | null
+    }[] | null
     gallery?: { imageUrl?: string | null }[] | null
     includes?: { item?: string | null }[] | null
     excludes?: { item?: string | null }[] | null
@@ -303,8 +313,10 @@ const catalogQuery = `
         tourFields {
           price
           duration
+          locality
           mapUrl
           route { place }
+          itinerary { place title description overnight meals hotel }
           gallery { imageUrl }
           includes { item }
           excludes { item }
@@ -670,7 +682,19 @@ function mapTour(node: TourNode): Tour | null {
     details: {
       price: text(fields?.price) || "Su richiesta",
       duration: text(fields?.duration) || "Confermata con la proposta",
+      locality: text(fields?.locality),
       route: list(fields?.route, "place"),
+      itinerary: (fields?.itinerary ?? [])
+        .map((item, index) => ({
+          day: index + 1,
+          place: text(item.place),
+          title: text(item.title),
+          description: text(item.description),
+          overnight: text(item.overnight),
+          meals: text(item.meals),
+          hotel: text(item.hotel),
+        }))
+        .filter((item) => item.title || item.description),
       map: text(fields?.mapUrl),
       gallery: (fields?.gallery ?? [])
         .map((item) => cmsMediaUrl(item.imageUrl))
@@ -1108,6 +1132,63 @@ async function contactOffices(slug: string) {
     throw error
   }
 }
+
+const galleryPageQuery = `
+  query GalleryPage($id: ID!) {
+    page(id: $id, idType: URI) {
+      title
+      excerpt
+      featuredImage { node { sourceUrl altText } }
+      modified
+      galleryPage {
+        eyebrow
+        heading
+        copy
+        images { imageUrl caption }
+      }
+      ${pageSeoSelection}
+    }
+  }
+`
+
+export const getGalleryPage = cache(async (): Promise<GalleryPage | null> => {
+  const data = await wpQuery<{
+    page?: {
+      title?: string | null
+      excerpt?: string | null
+      featuredImage?: { node?: ImageNode } | null
+      modified?: string | null
+      seo?: SeoNode
+      galleryPage?: {
+        eyebrow?: string | null
+        heading?: string | null
+        copy?: string | null
+        images?: { imageUrl?: string | null; caption?: string | null }[] | null
+      } | null
+    } | null
+  }>(galleryPageQuery, { id: "galleria" })
+  const page = data.page
+  if (!page?.title) return null
+  const gallery = page.galleryPage
+  const image = imageOf(page.featuredImage?.node, "")
+  const photos = (gallery?.images ?? [])
+    .map((item) => ({
+      src: cmsMediaUrl(item.imageUrl),
+      alt: text(item.caption),
+    }))
+    .filter((item) => item.src)
+  return {
+    title: text(page.title),
+    description: text(page.seo?.metaDesc) || text(gallery?.copy) || plainText(page.excerpt ?? ""),
+    eyebrow: text(gallery?.eyebrow) || "Galleria",
+    heading: text(gallery?.heading) || "Immagini dal viaggio.",
+    copy: text(gallery?.copy),
+    image: image.src,
+    imageAlt: image.alt || text(page.title),
+    photos,
+    ...yoastOf(page.seo, page.modified),
+  }
+})
 
 export const getCmsPage = cache(async (slug: string): Promise<CmsPage | null> => {
   const [data, offices] = await Promise.all([

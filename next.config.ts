@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   experimental: {
     globalNotFound: true,
+    inlineCss: true,
   },
   ...(basePath ? { basePath } : {}),
   env: {
